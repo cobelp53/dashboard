@@ -121,10 +121,16 @@
   ],
   "destaques": [
     {
-      "tempo": 6000,
+      "tempo": 4000,
       "visivel": true,
       "url": "imagens/helipontoaerea.jpg",
       "legenda": "Plataforma P53 - Produção atual: 47.606 bbl/dia e 876 mil m3 de gás/dia"
+    },
+    {
+      "visivel": true,
+      "tempo": 15000,
+      "url": "imagens/aniversario18p53.png",
+      "legenda": ""
     },
     {
       "tipo": "voos",
@@ -169,11 +175,6 @@
       "visivel": false,
       "titulo": "Bem-Estar e Lazer em Evolução",
       "texto": "<br>Confira as atualizações que estão transformando nossos espaços de convivência:<br><br>🎮 Nossa Sala de Jogos já está disponível! E temos fliperamas, ping-pong, mesa de carteado, Pebolim, dominó, xadrez, etc... <br><br>⚽ Reforma da Quadra: As obras na quadra estão a todo vapor! Estamos renovando a estrutura para garantir partidas com mais qualidade e segurança.<br><br>"
-    },
-    {
-      "visivel": false,
-      "url": "imagens/nascerdosol.mov",
-      "legenda": ""
     },
     {
       "visivel": false,
