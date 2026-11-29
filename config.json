@@ -129,10 +129,10 @@
     {
       "tipo": "voos",
       "tempo": 10000,
-      "visivel": true
+      "visivel": false
     },
     {
-      "tempo": 5000,
+      "tempo": 3000,
       "visivel": true,
       "url": "imagens/banner_cinema.jpg",
       "legenda": ""
@@ -148,7 +148,7 @@
       "visivel": false
     },
     {
-      "tempo": 6000,
+      "tempo": 4000,
       "visivel": true,
       "url": "imagens/salajogos6.jpg",
       "legenda": "A Sala de Jogos está ficando cada dia melhor."
@@ -176,7 +176,7 @@
       "legenda": ""
     },
     {
-      "visivel": true,
+      "visivel": false,
       "url": "imagens/lagoaazul.mov",
       "legenda": "Já ouviram falar da Lagoa Azul aqui da P-53??"
     }
