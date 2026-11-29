@@ -1,22 +1,8 @@
 {
   "campeonato": "Campeonato Brasileiro Série A 2026",
   "rodada_atual": 37,
-  "ultima_atualizacao": "28/11/2026 18:15",
+  "ultima_atualizacao": "28/11/2026 23:00",
   "jogos": [
-    {
-      "id": 401841336,
-      "mandante": "Botafogo",
-      "mandante_sigla": "BOT",
-      "visitante": "Bahia",
-      "visitante_sigla": "BAH",
-      "gols_mandante": null,
-      "gols_visitante": null,
-      "status": "agendado",
-      "tempo": "AGENDADO",
-      "data": "Sáb 28/11 • 21:00",
-      "data_curta": "28/11",
-      "estadio": "Joao Havelange Stadium"
-    },
     {
       "id": 401841333,
       "mandante": "Coritiba",
@@ -116,6 +102,34 @@
       "estadio": "Arena da Baixada"
     },
     {
+      "id": 401841339,
+      "mandante": "Bahia",
+      "mandante_sigla": "BAH",
+      "visitante": "Atlético-MG",
+      "visitante_sigla": "CAM",
+      "gols_mandante": null,
+      "gols_visitante": null,
+      "status": "agendado",
+      "tempo": "AGENDADO",
+      "data": "Qua 02/12 • 21:30",
+      "data_curta": "02/12",
+      "estadio": "Arena Fonte Nova"
+    },
+    {
+      "id": 401841336,
+      "mandante": "Botafogo",
+      "mandante_sigla": "BOT",
+      "visitante": "Bahia",
+      "visitante_sigla": "BAH",
+      "gols_mandante": 1,
+      "gols_visitante": 2,
+      "status": "finalizado",
+      "tempo": "FIM",
+      "data": "Sáb 28/11 • 21:00",
+      "data_curta": "28/11",
+      "estadio": "Joao Havelange Stadium"
+    },
+    {
       "id": 401841337,
       "mandante": "Fluminense",
       "mandante_sigla": "FLU",
@@ -212,20 +226,6 @@
       "data": "Seg 23/11 • 19:30",
       "data_curta": "23/11",
       "estadio": "Estadio Beira-Rio"
-    },
-    {
-      "id": 401841321,
-      "mandante": "Red Bull Bragantino",
-      "mandante_sigla": "RBB",
-      "visitante": "Vasco",
-      "visitante_sigla": "VAS",
-      "gols_mandante": 1,
-      "gols_visitante": 0,
-      "status": "finalizado",
-      "tempo": "FIM",
-      "data": "Dom 22/11 • 19:30",
-      "data_curta": "22/11",
-      "estadio": "Estádio Municipal Cicero de Souza Marques"
     }
   ],
   "tabela": [
@@ -288,12 +288,12 @@
       "posicao": 6,
       "time": "Bahia",
       "sigla": "BAH",
-      "pontos": 54,
-      "jogos": 36,
-      "vitorias": 14,
+      "pontos": 57,
+      "jogos": 37,
+      "vitorias": 15,
       "empates": 12,
       "derrotas": 10,
-      "sg": 4
+      "sg": 5
     },
     {
       "posicao": 7,
@@ -377,11 +377,11 @@
       "time": "Botafogo",
       "sigla": "BOT",
       "pontos": 43,
-      "jogos": 36,
+      "jogos": 37,
       "vitorias": 11,
       "empates": 10,
-      "derrotas": 15,
-      "sg": -11
+      "derrotas": 16,
+      "sg": -12
     },
     {
       "posicao": 15,
