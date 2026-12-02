@@ -92,11 +92,6 @@ let CONFIG_GLOBAL = {
         albumGoogleFotos: "https://photos.app.goo.gl/qCg7F1HDynM1cPFw6",
         pastaLocal: "imagens/galeria",
         segundosPorFoto: 12
-    },
-
-    // 🚁 Configurações do Informativo de Voos SITAP (P-53) via Google Apps Script dedicado
-    voos: {
-        urlAppsScriptVoos: "https://script.google.com/macros/s/AKfycbx4ZA8JlLldYBH4LrSnMEvYhCyiG0Ui1VI51OgEwsm5EX5tTRNbGVQk0EBVhV-zye062w/exec"
     }
 };
 
@@ -1154,10 +1149,6 @@ async function carregarGraficoVotacao() {
 
         // Ordena o ranking por maior número de votos
         const ranking = Object.entries(contagemVotos).sort((a, b) => b[1] - a[1]);
-        rankingVotosFilmesGlobal = ranking;
-        if (typeof renderizarFaixaFilmes === 'function' && filmesVotacaoLista.length > 0) {
-            renderizarFaixaFilmes(filmesVotacaoLista);
-        }
 
         // Mapeia o ranking adicionando a classificação (1º, 2º, 3º...) para exibição no gráfico/legenda
         const rankingPosicionado = ranking.map((item, index) => {
@@ -3455,7 +3446,6 @@ async function buscarDadosVoos() {
     const owner = CONFIG_GLOBAL.github?.owner || 'cobelp53';
     const repo = CONFIG_GLOBAL.github?.repo || 'dashboard';
     const branch = CONFIG_GLOBAL.github?.branch || 'main';
-    const urlAppsScriptVoos = CONFIG_GLOBAL.voos?.urlAppsScriptVoos || '';
     const ts = Date.now();
 
     const candidatos = [];
@@ -3471,14 +3461,6 @@ async function buscarDadosVoos() {
             if (parsed && Array.isArray(parsed.voos)) candidatos.push(parsed);
         } catch (e) {}
     }
-
-    // Candidato 0 (Prioridade em tempo real): Google Apps Script dedicado de Voos (nuvem Google -> SITAP -> JSON via GET)
-    const promAppsScript = (urlAppsScriptVoos && urlAppsScriptVoos.startsWith('https://script.google.com/'))
-        ? fetch(`${urlAppsScriptVoos}?_cb=${ts}`, { cache: 'no-store' })
-            .then(r => r.ok ? r.json() : null)
-            .then(d => (d && Array.isArray(d.voos) && d.ultima_atualizacao) ? d : null)
-            .catch(() => null)
-        : Promise.resolve(null);
 
     // Candidato B: ./voos_data.json local / GitHub Pages
     const promLocal = fetch(`./voos_data.json?v=${ts}`, { cache: 'no-store' })
@@ -3504,7 +3486,7 @@ async function buscarDadosVoos() {
         .then(r => r.ok ? r.json() : null)
         .catch(() => null);
 
-    const resultados = await Promise.all([promAppsScript, promLocal, promApi, promRaw]);
+    const resultados = await Promise.all([promLocal, promApi, promRaw]);
     resultados.forEach(d => {
         if (d && Array.isArray(d.voos)) {
             candidatos.push(d);
@@ -3516,7 +3498,7 @@ async function buscarDadosVoos() {
         dadosVoosSitaer = candidatos[0];
         localStorage.setItem('cobel_voos_sitaer', JSON.stringify(dadosVoosSitaer));
         atualizarSlideVoosNaTela();
-        console.log(`Dados de voos P-53 sincronizados via GET (fonte: ${dadosVoosSitaer.fonte || 'SITAP'}, última atualização: ${dadosVoosSitaer.ultima_atualizacao}).`);
+        console.log(`Dados de voos P-53 sincronizados via GET (última atualização: ${dadosVoosSitaer.ultima_atualizacao}).`);
     }
 }
 
@@ -3714,169 +3696,13 @@ async function buscarFotosGaleria() {
     renderizarFaixaFotos(fallbackLocal, 'Acervo P-53');
 }
 
-// =========================================================================
-// 🎬 VITRINE DE FILMES EM VOTAÇÃO (PÔSTERES AUTOMÁTICOS VIA GET)
-// =========================================================================
-
-let filmesVotacaoLista = [];
-let rankingVotosFilmesGlobal = [];
-let filmesMobileRafId = null;
-let filmesMobilePausado = false;
-let filmesMobileTimerRetomar = null;
-let filmesMobileEventosLigados = false;
-
-function obterBadgeRankingFilme(nomeFilme) {
-    if (!nomeFilme || !Array.isArray(rankingVotosFilmesGlobal) || rankingVotosFilmesGlobal.length === 0) return '';
-    const norm = (s) => String(s || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/\s+/g, ' ').trim();
-    const alvo = norm(nomeFilme);
-    const idx = rankingVotosFilmesGlobal.findIndex(([titulo]) => norm(titulo) === alvo);
-    if (idx === -1) return '';
-    const pos = idx + 1;
-    const votos = rankingVotosFilmesGlobal[idx][1];
-    const medalha = pos === 1 ? '🥇 ' : pos === 2 ? '🥈 ' : pos === 3 ? '🥉 ' : '';
-    return `${medalha}${pos}º (${votos})`;
-}
-
-function renderizarFaixaFilmes(listaFilmes) {
-    const track = document.getElementById('filmes-faixa-track');
-    const statusEl = document.getElementById('status-filmes-votacao');
-    if (!track) return;
-
-    const validos = (listaFilmes || []).filter(f => f && f.nome);
-    if (validos.length === 0) {
-        track.innerHTML = `<div style="color:#fca5a5; font-size:0.75vw; padding: 0 0.5vw;">Aguardando filmes da votação...</div>`;
-        return;
-    }
-
-    let baseLoop = [...validos];
-    while (baseLoop.length < 4) {
-        baseLoop = baseLoop.concat(validos);
-    }
-    const duplicada = [...baseLoop, ...baseLoop];
-
-    const duracaoSeg = Math.max(28, Math.round(baseLoop.length * 6));
-    track.style.setProperty('--filmes-duracao', `${duracaoSeg}s`);
-
-    track.innerHTML = duplicada.map(f => {
-        const badge = obterBadgeRankingFilme(f.nome);
-        const badgeHTML = badge ? `<span class="filme-poster-badge">${badge}</span>` : '';
-        const imgHTML = f.poster
-            ? `<img src="${f.poster}" alt="${f.nome}" loading="lazy" referrerpolicy="no-referrer" onerror="this.style.display='none'; this.nextElementSibling.style.display='flex';">
-               <div class="filme-poster-fallback" style="display:none;"><span>🎬</span><span>${f.nome}</span></div>`
-            : `<div class="filme-poster-fallback"><span>🎬</span><span>${f.nome}</span></div>`;
-
-        return `
-            <div class="filme-poster-card" title="${f.nome}">
-                ${badgeHTML}
-                ${imgHTML}
-                <div class="filme-poster-legenda">${f.nome}</div>
-            </div>
-        `;
-    }).join('');
-
-    if (statusEl) {
-        statusEl.textContent = `${validos.length} opções`;
-    }
-
-    iniciarAutoScrollFilmesMobile();
-}
-
-function iniciarAutoScrollFilmesMobile() {
-    if (filmesMobileRafId) {
-        cancelAnimationFrame(filmesMobileRafId);
-        filmesMobileRafId = null;
-    }
-
-    const viewport = document.getElementById('filmes-faixa-viewport');
-    const track = document.getElementById('filmes-faixa-track');
-    if (!viewport || !track) return;
-
-    if (!filmesMobileEventosLigados) {
-        filmesMobileEventosLigados = true;
-        const pausar = () => {
-            filmesMobilePausado = true;
-            if (filmesMobileTimerRetomar) clearTimeout(filmesMobileTimerRetomar);
-        };
-        const retomar = () => {
-            if (filmesMobileTimerRetomar) clearTimeout(filmesMobileTimerRetomar);
-            filmesMobileTimerRetomar = setTimeout(() => { filmesMobilePausado = false; }, 2000);
-        };
-        viewport.addEventListener('touchstart', pausar, { passive: true });
-        viewport.addEventListener('touchend', retomar, { passive: true });
-        viewport.addEventListener('touchcancel', retomar, { passive: true });
-        viewport.addEventListener('pointerdown', pausar, { passive: true });
-        viewport.addEventListener('pointerup', retomar, { passive: true });
-    }
-
-    let ultimoTs = 0;
-    let acumuladorPx = 0;
-    function animar(ts) {
-        if (!ultimoTs) ultimoTs = ts;
-        const dtSeg = Math.min(0.1, (ts - ultimoTs) / 1000);
-        ultimoTs = ts;
-
-        if (window.innerWidth <= 768 && !filmesMobilePausado) {
-            const pxPorSegundo = 26;
-            acumuladorPx += pxPorSegundo * dtSeg;
-            if (acumuladorPx >= 1) {
-                const avanco = Math.floor(acumuladorPx);
-                acumuladorPx -= avanco;
-                viewport.scrollLeft += avanco;
-                const metade = track.scrollWidth / 2;
-                if (metade > 0 && viewport.scrollLeft >= metade) {
-                    viewport.scrollLeft -= metade;
-                }
-            }
-        }
-        filmesMobileRafId = requestAnimationFrame(animar);
-    }
-    filmesMobileRafId = requestAnimationFrame(animar);
-}
-
-async function buscarFilmesVotacao() {
-    const owner = CONFIG_GLOBAL.github?.owner || 'cobelp53';
-    const repo = CONFIG_GLOBAL.github?.repo || 'dashboard';
-    const branch = CONFIG_GLOBAL.github?.branch || 'main';
-    const ts = Date.now();
-
-    const promLocal = fetch(`./filmes_votacao.json?v=${ts}`, { cache: 'no-store' })
-        .then(r => r.ok ? r.json() : null)
-        .catch(() => null);
-    const promRaw = fetch(`https://raw.githubusercontent.com/${owner}/${repo}/${branch}/filmes_votacao.json?v=${ts}`, { cache: 'no-store' })
-        .then(r => r.ok ? r.json() : null)
-        .catch(() => null);
-
-    const [localData, rawData] = await Promise.all([promLocal, promRaw]);
-    const candidatos = [localData, rawData].filter(d => d && Array.isArray(d.filmes) && d.filmes.length > 0);
-
-    if (candidatos.length > 0) {
-        candidatos.sort((a, b) => parsearDataHoraAtualizacaoBR(b.ultima_atualizacao) - parsearDataHoraAtualizacaoBR(a.ultima_atualizacao));
-        filmesVotacaoLista = candidatos[0].filmes;
-        localStorage.setItem('cobel_filmes_votacao', JSON.stringify(candidatos[0]));
-        renderizarFaixaFilmes(filmesVotacaoLista);
-        console.log(`Filmes em votação sincronizados via GET (${filmesVotacaoLista.length} filmes).`);
-        return;
-    }
-
-    const cached = localStorage.getItem('cobel_filmes_votacao');
-    if (cached) {
-        try {
-            const parsed = JSON.parse(cached);
-            if (parsed && Array.isArray(parsed.filmes) && parsed.filmes.length > 0) {
-                filmesVotacaoLista = parsed.filmes;
-                renderizarFaixaFilmes(filmesVotacaoLista);
-            }
-        } catch (e) {}
-    }
-}
-
 document.addEventListener('DOMContentLoaded', async () => {
     // 0. Carrega a configuração dinâmica externa
     await carregarConfiguracao();
 
-    // Busca dados de Voos SITAP (P-53) exclusivamente via GET (em tempo real via Google Apps Script a cada 5 minutos)
+    // Busca dados de Voos SITAP (P-53) exclusivamente via GET (a cada 2 minutos para refletir o ciclo de 5 min do robô na nuvem)
     await buscarDadosVoos();
-    setInterval(buscarDadosVoos, 300000);
+    setInterval(buscarDadosVoos, 120000);
 
     // Busca dados do Brasileirão Série A ao vivo via GET (a cada 5 minutos)
     await buscarDadosBrasileirao();
@@ -3885,10 +3711,6 @@ document.addEventListener('DOMContentLoaded', async () => {
     // Busca fotos da Galeria (Álbum Google Fotos / Pasta) exclusivamente via GET (a cada 10 minutos)
     await buscarFotosGaleria();
     setInterval(buscarFotosGaleria, 600000);
-
-    // Busca pôsteres dos filmes em votação (Cine Pipoca) exclusivamente via GET (a cada 10 minutos)
-    await buscarFilmesVotacao();
-    setInterval(buscarFilmesVotacao, 600000);
 
     // Busca dados da Copa do Mundo 2026
     await buscarDadosCopa();
