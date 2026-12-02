@@ -92,11 +92,6 @@ let CONFIG_GLOBAL = {
         albumGoogleFotos: "https://photos.app.goo.gl/qCg7F1HDynM1cPFw6",
         pastaLocal: "imagens/galeria",
         segundosPorFoto: 12
-    },
-
-    // 🚁 Configurações do Informativo de Voos SITAP (P-53) via Google Apps Script dedicado
-    voos: {
-        urlAppsScriptVoos: "https://script.google.com/macros/s/AKfycbx4ZA8JlLldYBH4LrSnMEvYhCyiG0Ui1VI51OgEwsm5EX5tTRNbGVQk0EBVhV-zye062w/exec"
     }
 };
 
@@ -3451,7 +3446,7 @@ async function buscarDadosVoos() {
     const owner = CONFIG_GLOBAL.github?.owner || 'cobelp53';
     const repo = CONFIG_GLOBAL.github?.repo || 'dashboard';
     const branch = CONFIG_GLOBAL.github?.branch || 'main';
-    const urlAppsScriptVoos = CONFIG_GLOBAL.voos?.urlAppsScriptVoos || '';
+    const urlAppsScript = CONFIG_GLOBAL.votacao?.urlAppsScript || '';
     const ts = Date.now();
 
     const candidatos = [];
@@ -3468,9 +3463,9 @@ async function buscarDadosVoos() {
         } catch (e) {}
     }
 
-    // Candidato 0 (Prioridade em tempo real): Google Apps Script dedicado de Voos (nuvem Google -> SITAP -> JSON via GET)
-    const promAppsScript = (urlAppsScriptVoos && urlAppsScriptVoos.startsWith('https://script.google.com/'))
-        ? fetch(`${urlAppsScriptVoos}?_cb=${ts}`, { cache: 'no-store' })
+    // Candidato 0 (Prioridade em tempo real): Google Apps Script (nuvem Google -> SITAP -> JSON via GET)
+    const promAppsScript = (urlAppsScript && urlAppsScript.startsWith('https://script.google.com/'))
+        ? fetch(`${urlAppsScript}?acao=voos_p53&_cb=${ts}`, { cache: 'no-store' })
             .then(r => r.ok ? r.json() : null)
             .then(d => (d && Array.isArray(d.voos) && d.ultima_atualizacao) ? d : null)
             .catch(() => null)
