@@ -7,10 +7,10 @@
       "tituloRefeitorio": "🍽️ Refeitório",
       "tituloEstaSemana": "🗓️ Esta Semana",
       "tituloDestaques": "🖼️ DESTAQUES",
-      "tituloDestaques2": "🌟 INFORMES P-53",
-      "tituloVotacaoPC": "💬 ACESSE A GALERIA NO CELULAR",
+      "tituloDestaques2": "🌟 DESTAQUES EXTRAS",
+      "tituloVotacaoPC": "💬 PARTICIPE DA COBEL",
       "tituloVotacaoMobile": "📈 RESULTADO DA VOTAÇÃO",
-      "subtituloVotacao": "",
+      "subtituloVotacao": "Leve com você nosso painel!",
       "rotuloVotacaoFilme": "🗳️ Votação do filme",
       "textoVotacaoPCInstrucao": "Use o QR Code acima para votar e acessar nosso painel.",
       "textoVotacaoMobileBotao": "📲 CLIQUE AQUI PARA VOTAR!",
@@ -64,6 +64,9 @@
       "albumGoogleFotos": "https://photos.app.goo.gl/qCg7F1HDynM1cPFw6",
       "pastaLocal": "imagens/galeria",
       "segundosPorFoto": 12
+    },
+    "voos": {
+      "urlAppsScriptVoos": "https://script.google.com/macros/s/AKfycbx4ZA8JlLldYBH4LrSnMEvYhCyiG0Ui1VI51OgEwsm5EX5tTRNbGVQk0EBVhV-zye062w/exec"
     }
   },
   "programacaoDia": [
@@ -134,7 +137,7 @@
       "legenda": "Plataforma P53 - Produção atual: 47.606 bbl/dia e 876 mil m3 de gás/dia"
     },
     {
-      "visivel": false,
+      "visivel": true,
       "tempo": 25000,
       "url": "imagens/aniversario18p53.png",
       "legenda": ""
@@ -151,7 +154,7 @@
     },
     {
       "tempo": 3000,
-      "visivel": false,
+      "visivel": true,
       "url": "imagens/banner cinema.jpg",
       "legenda": ""
     },
@@ -162,7 +165,7 @@
     },
     {
       "tempo": 4000,
-      "visivel": false,
+      "visivel": true,
       "url": "imagens/salajogos6.jpg",
       "legenda": "A Sala de Jogos está ficando cada dia melhor."
     },
@@ -184,7 +187,7 @@
       "texto": "<br>Confira as atualizações que estão transformando nossos espaços de convivência:<br><br>🎮 Nossa Sala de Jogos já está disponível! E temos fliperamas, ping-pong, mesa de carteado, Pebolim, dominó, xadrez, etc... <br><br>⚽ Reforma da Quadra: As obras na quadra estão a todo vapor! Estamos renovando a estrutura para garantir partidas com mais qualidade e segurança.<br><br>"
     },
     {
-      "visivel": true,
+      "visivel": false,
       "url": "imagens/lagoaazul.mov",
       "legenda": "Já ouviram falar da Lagoa Azul aqui da P-53??"
     }
@@ -193,7 +196,7 @@
     {
       "tipo": "brasileirao",
       "tempo": 15000,
-      "visivel": false
+      "visivel": true
     },
     {
       "tempo": 6000,
@@ -203,15 +206,9 @@
     },
     {
       "tempo": 6000,
-      "visivel": false,
+      "visivel": true,
       "url": "imagens/plataformadefrentedia.jpg",
       "legenda": "Plataforma P-53 — Bacia de Campos"
-    },
-    {
-      "tempo": 25000,
-      "visivel": true,
-      "url": "imagens/aniversario18p53.png",
-      "legenda": ""
     }
   ]
 }
