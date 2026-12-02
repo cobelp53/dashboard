@@ -1,4 +1,4 @@
-name: Update SITAER Flights Data (P-53)
+name: Update SITAP Flights, Brasileirao & Gallery (P-53)
 
 on:
   schedule:
@@ -8,7 +8,9 @@ on:
     paths:
       - '.github/scripts/fetch_voos.py'
       - '.github/scripts/fetch_brasileirao.py'
+      - '.github/scripts/fetch_fotos.py'
       - '.github/workflows/update_voos.yml'
+      - 'config.json'
 
 permissions:
   contents: write
@@ -25,22 +27,19 @@ jobs:
         with:
           python-version: '3.11'
 
-      - name: Install Chrome TLS impersonation (curl_cffi)
-        run: |
-          pip install --quiet curl_cffi || true
-
-      - name: Fetch SITAER P-53 Flights & Brasileirao Data
+      - name: Fetch SITAP P-53 Flights, Brasileirao & Gallery Photos
         run: |
           python3 .github/scripts/fetch_voos.py || true
           python3 .github/scripts/fetch_brasileirao.py || true
+          python3 .github/scripts/fetch_fotos.py || true
 
       - name: Commit and push if changed
         run: |
-          git config --global user.name "SITAER Auto-Updater"
-          git config --global user.email "sitaer-updater@github.com"
-          git add voos_data.json brasileirao_data.json
+          git config --global user.name "SITAP Auto-Updater"
+          git config --global user.email "sitap-updater@github.com"
+          git add voos_data.json brasileirao_data.json fotos_galeria.json
           if ! git diff --staged --quiet; then
-            git commit -m "chore: auto-update P-53 SITAER flights and Brasileirao data"
+            git commit -m "chore: auto-update P-53 SITAP flights, Brasileirao and gallery"
             git pull --rebase origin main || true
             git push
           fi
