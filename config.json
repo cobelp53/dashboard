@@ -132,25 +132,15 @@
   "destaques": [
     {
       "tempo": 4000,
-      "visivel": true,
+      "visivel": false,
       "url": "imagens/helipontoaerea.jpg",
       "legenda": "Plataforma P53 - Produção atual: 47.606 bbl/dia e 876 mil m3 de gás/dia"
     },
     {
-      "visivel": true,
-      "tempo": 25000,
-      "url": "imagens/aniversario18p53.png",
-      "legenda": ""
-    },
-    {
-      "tipo": "voos",
-      "tempo": 10000,
-      "visivel": false
-    },
-    {
       "tipo": "brasileirao",
       "tempo": 15000,
-      "visivel": true
+      "visivel": true,
+      "dataFim": "2026-12-03 10:00"
     },
     {
       "tempo": 3000,
@@ -165,7 +155,7 @@
     },
     {
       "tempo": 4000,
-      "visivel": true,
+      "visivel": false,
       "url": "imagens/salajogos6.jpg",
       "legenda": "A Sala de Jogos está ficando cada dia melhor."
     },
