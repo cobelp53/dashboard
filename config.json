@@ -206,12 +206,6 @@
       "visivel": false,
       "url": "imagens/plataformadefrentedia.jpg",
       "legenda": "Plataforma P-53 — Bacia de Campos"
-    },
-    {
-      "tempo": 25000,
-      "visivel": true,
-      "url": "imagens/aniversario18p53.png",
-      "legenda": "Legenda da nova mídia"
     }
   ]
 }
