@@ -135,7 +135,7 @@
     {
       "tipo": "voos",
       "tempo": 10000,
-      "visivel": false
+      "visivel": true
     },
     {
       "tipo": "brasileirao",
