@@ -67,7 +67,7 @@ body {
     flex: 1;
     min-height: 0;
     display: grid;
-    grid-template-columns: 0.72fr 1.44fr 0.84fr 0.62fr;
+    grid-template-columns: 0.58fr 1.50fr 0.90fr 0.64fr;
     grid-template-rows: 1.72fr 0.36fr 0.62fr;
     grid-template-areas:
         "programacao destaque1 destaque2 destaque2"
@@ -3358,36 +3358,65 @@ section h2 {
     width: 22px;
 }
 
-/* QR Code + Gráfico no canto inferior direito (ajustado à metade inferior sem cortes) */
+/* QR Code + Gráfico no canto inferior direito (limpo, sem bordas internas e QR 100% quadrado) */
 .col-votacao {
-    gap: 0.32vw;
+    gap: 0.22vw;
+    padding: 0.35vw 0.5vw !important;
+}
+
+.col-votacao h2 {
+    margin-bottom: 0.18vw;
+    padding-bottom: 0.14vw;
 }
 
 .col-votacao .qr-bloco {
-    flex: 0.72;
-    padding: 0.22vw 0.45vw;
-    gap: 0.1vw;
+    flex: 0.88;
+    background: transparent;
+    border: none;
+    border-radius: 0;
+    border-bottom: 1px solid var(--borda);
+    padding: 0.05vw 0.2vw 0.25vw;
+    gap: 0.12vw;
+    justify-content: flex-start !important;
 }
 
 .col-votacao .qr-bloco h3 {
-    font-size: 0.64vw;
-    margin-bottom: 0.08vw;
+    font-size: 0.66vw;
+    margin: 0;
+    line-height: 1.15;
+}
+
+.col-votacao .qr-container {
+    flex: 1;
+    min-height: 0;
+    width: 100%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
 }
 
 .col-votacao .qr-container img {
-    width: min(4.6vw, 84px);
-    border-radius: 0.4vw;
+    width: auto !important;
+    height: 100% !important;
+    max-height: 11.2vh;
+    aspect-ratio: 1 / 1;
+    object-fit: contain;
+    border-radius: 0.35vw;
+    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.1);
 }
 
 .col-votacao .grafico-bloco {
-    flex: 1.28;
-    padding: 0.25vw 0.45vw;
-    line-height: 1.2;
+    flex: 1.12;
+    background: transparent;
+    border: none;
+    border-radius: 0;
+    padding: 0.18vw 0.2vw 0.05vw;
+    line-height: 1.15;
 }
 
 .col-votacao .grafico-bloco h3 {
     font-size: 0.68vw;
-    margin-bottom: 0.15vw;
+    margin-bottom: 0.12vw;
 }
 
 .col-votacao .grafico-container {
@@ -3395,9 +3424,9 @@ section h2 {
 }
 
 .col-votacao .grafico-legenda {
-    row-gap: 0.12vw;
-    column-gap: 0.5vw;
-    margin-top: 0.18vw;
+    row-gap: 0.1vw;
+    column-gap: 0.45vw;
+    margin-top: 0.15vw;
 }
 
 .col-votacao .legenda-item {
