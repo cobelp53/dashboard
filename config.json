@@ -134,7 +134,7 @@
       "legenda": "Plataforma P53 - Produção atual: 47.606 bbl/dia e 876 mil m3 de gás/dia"
     },
     {
-      "visivel": true,
+      "visivel": false,
       "tempo": 25000,
       "url": "imagens/aniversario18p53.png",
       "legenda": ""
@@ -151,7 +151,7 @@
     },
     {
       "tempo": 3000,
-      "visivel": true,
+      "visivel": false,
       "url": "imagens/banner cinema.jpg",
       "legenda": ""
     },
@@ -162,7 +162,7 @@
     },
     {
       "tempo": 4000,
-      "visivel": true,
+      "visivel": false,
       "url": "imagens/salajogos6.jpg",
       "legenda": "A Sala de Jogos está ficando cada dia melhor."
     },
@@ -184,7 +184,7 @@
       "texto": "<br>Confira as atualizações que estão transformando nossos espaços de convivência:<br><br>🎮 Nossa Sala de Jogos já está disponível! E temos fliperamas, ping-pong, mesa de carteado, Pebolim, dominó, xadrez, etc... <br><br>⚽ Reforma da Quadra: As obras na quadra estão a todo vapor! Estamos renovando a estrutura para garantir partidas com mais qualidade e segurança.<br><br>"
     },
     {
-      "visivel": false,
+      "visivel": true,
       "url": "imagens/lagoaazul.mov",
       "legenda": "Já ouviram falar da Lagoa Azul aqui da P-53??"
     }
@@ -193,7 +193,7 @@
     {
       "tipo": "brasileirao",
       "tempo": 15000,
-      "visivel": true
+      "visivel": false
     },
     {
       "tempo": 6000,
@@ -203,9 +203,15 @@
     },
     {
       "tempo": 6000,
-      "visivel": true,
+      "visivel": false,
       "url": "imagens/plataformadefrentedia.jpg",
       "legenda": "Plataforma P-53 — Bacia de Campos"
+    },
+    {
+      "tempo": 25000,
+      "visivel": true,
+      "url": "imagens/aniversario18p53.png",
+      "legenda": "Legenda da nova mídia"
     }
   ]
 }
