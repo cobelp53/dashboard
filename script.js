@@ -3810,21 +3810,26 @@ function iniciarAutoScrollFilmesMobile() {
 
     let ultimoTs = 0;
     let acumuladorPx = 0;
+    let inicializadoDir = false;
     function animar(ts) {
         if (!ultimoTs) ultimoTs = ts;
         const dtSeg = Math.min(0.1, (ts - ultimoTs) / 1000);
         ultimoTs = ts;
 
         if (window.innerWidth <= 768 && !filmesMobilePausado) {
+            const metade = track.scrollWidth / 2;
+            if (!inicializadoDir && metade > 0) {
+                viewport.scrollLeft = metade;
+                inicializadoDir = true;
+            }
             const pxPorSegundo = 26;
             acumuladorPx += pxPorSegundo * dtSeg;
             if (acumuladorPx >= 1) {
                 const avanco = Math.floor(acumuladorPx);
                 acumuladorPx -= avanco;
-                viewport.scrollLeft += avanco;
-                const metade = track.scrollWidth / 2;
-                if (metade > 0 && viewport.scrollLeft >= metade) {
-                    viewport.scrollLeft -= metade;
+                viewport.scrollLeft -= avanco;
+                if (metade > 0 && viewport.scrollLeft <= 0) {
+                    viewport.scrollLeft += metade;
                 }
             }
         }
