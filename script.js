@@ -3554,6 +3554,82 @@ function renderizarFaixaFotos(listaUrls, origemTexto = '') {
             ? `${fotosValidas.length} fotos • ${origemTexto}`
             : `${fotosValidas.length} fotos em modo aleatório`;
     }
+
+    const btnGoogleFotos = document.getElementById('btn-abrir-google-fotos');
+    if (btnGoogleFotos && CONFIG_GLOBAL.galeria?.albumGoogleFotos) {
+        btnGoogleFotos.href = CONFIG_GLOBAL.galeria.albumGoogleFotos;
+    }
+
+    const btnVoltar = document.getElementById('btn-voltar-interacao');
+    if (btnVoltar && CONFIG_GLOBAL.votacao?.urlBoasVindas) {
+        btnVoltar.href = CONFIG_GLOBAL.votacao.urlBoasVindas;
+    }
+
+    iniciarAutoScrollFotosMobile();
+}
+
+let fotosMobileRafId = null;
+let fotosMobilePausado = false;
+let fotosMobileTimerRetomar = null;
+let fotosMobileEventosLigados = false;
+
+function iniciarAutoScrollFotosMobile() {
+    if (fotosMobileRafId) {
+        cancelAnimationFrame(fotosMobileRafId);
+        fotosMobileRafId = null;
+    }
+
+    const viewport = document.getElementById('fotos-faixa-viewport');
+    const track = document.getElementById('fotos-faixa-track');
+    if (!viewport || !track) return;
+
+    if (!fotosMobileEventosLigados) {
+        fotosMobileEventosLigados = true;
+        const pausarPorToque = () => {
+            fotosMobilePausado = true;
+            if (fotosMobileTimerRetomar) clearTimeout(fotosMobileTimerRetomar);
+        };
+        const retomarAposToque = () => {
+            if (fotosMobileTimerRetomar) clearTimeout(fotosMobileTimerRetomar);
+            fotosMobileTimerRetomar = setTimeout(() => {
+                fotosMobilePausado = false;
+            }, 2000);
+        };
+        viewport.addEventListener('touchstart', pausarPorToque, { passive: true });
+        viewport.addEventListener('touchend', retomarAposToque, { passive: true });
+        viewport.addEventListener('touchcancel', retomarAposToque, { passive: true });
+        viewport.addEventListener('pointerdown', pausarPorToque, { passive: true });
+        viewport.addEventListener('pointerup', retomarAposToque, { passive: true });
+    }
+
+    let ultimoTs = 0;
+    let acumuladorPx = 0;
+
+    function animarPasso(ts) {
+        if (!ultimoTs) ultimoTs = ts;
+        const dtSeg = Math.min(0.1, (ts - ultimoTs) / 1000);
+        ultimoTs = ts;
+
+        if (window.innerWidth <= 768 && !fotosMobilePausado) {
+            const segPorFoto = Math.max(3, Number(CONFIG_GLOBAL.galeria?.segundosPorFoto) || 12);
+            // Cada card no mobile tem ~245px (235px + 10px gap)
+            const pxPorSegundo = 245 / segPorFoto;
+            acumuladorPx += pxPorSegundo * dtSeg;
+            if (acumuladorPx >= 1) {
+                const avanco = Math.floor(acumuladorPx);
+                acumuladorPx -= avanco;
+                viewport.scrollLeft += avanco;
+
+                const metade = track.scrollWidth / 2;
+                if (metade > 0 && viewport.scrollLeft >= metade) {
+                    viewport.scrollLeft -= metade;
+                }
+            }
+        }
+        fotosMobileRafId = requestAnimationFrame(animarPasso);
+    }
+
+    fotosMobileRafId = requestAnimationFrame(animarPasso);
 }
 
 function carregarFotosDePastaLocal(inputEl) {

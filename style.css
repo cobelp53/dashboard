@@ -3846,10 +3846,43 @@ section h2 {
     box-shadow: 0 2px 8px rgba(0, 75, 135, 0.25);
 }
 
+.btn-voltar-interacao-mobile,
+.fotos-faixa-footer-mobile {
+    display: none;
+}
+
 /* ==========================================================================
    📱 RESPONSIVO MOBILE PARA AS NOVAS SEÇÕES (<= 768px)
    ========================================================================== */
 @media (max-width: 768px) {
+    .topo {
+        position: relative !important;
+        padding-top: 44px !important;
+    }
+
+    .btn-voltar-interacao-mobile {
+        display: inline-flex;
+        align-items: center;
+        gap: 5px;
+        position: absolute;
+        top: 10px;
+        left: 10px;
+        background: var(--petro-azul);
+        color: #ffffff;
+        text-decoration: none;
+        font-size: 0.78rem;
+        font-weight: 700;
+        padding: 6px 12px;
+        border-radius: 999px;
+        box-shadow: 0 2px 6px rgba(0, 0, 0, 0.18);
+        z-index: 20;
+    }
+
+    .btn-voltar-interacao-mobile:active {
+        transform: scale(0.96);
+        background: #003366;
+    }
+
     .conteudo-grid {
         display: flex !important;
         flex-direction: column !important;
@@ -3991,13 +4024,57 @@ section h2 {
 
     .fotos-faixa-viewport {
         height: 155px;
+        overflow-x: auto !important;
+        overflow-y: hidden !important;
+        -webkit-overflow-scrolling: touch;
+        scrollbar-width: none;
+        mask-image: none;
+        -webkit-mask-image: none;
+        touch-action: pan-x;
+    }
+
+    .fotos-faixa-viewport::-webkit-scrollbar {
+        display: none;
     }
 
     .fotos-faixa-track {
         gap: 10px;
+        animation: none !important;
+        padding: 0 4px;
     }
 
     .foto-faixa-card {
         border-radius: 8px;
+        height: 148px;
+        width: 235px;
+        aspect-ratio: auto;
+    }
+
+    .fotos-faixa-footer-mobile {
+        display: flex;
+        justify-content: center;
+        width: 100%;
+        margin-top: 4px;
+    }
+
+    .btn-abrir-galeria-mobile {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        gap: 8px;
+        width: 100%;
+        max-width: 320px;
+        background: linear-gradient(135deg, #5b21b6, #9333ea);
+        color: #ffffff;
+        text-decoration: none;
+        font-size: 0.9rem;
+        font-weight: 700;
+        padding: 11px 16px;
+        border-radius: 10px;
+        box-shadow: 0 4px 10px rgba(0, 0, 0, 0.35);
+    }
+
+    .btn-abrir-galeria-mobile:active {
+        transform: scale(0.97);
     }
 }
