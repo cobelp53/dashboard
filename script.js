@@ -3446,6 +3446,7 @@ async function buscarDadosVoos() {
     const owner = CONFIG_GLOBAL.github?.owner || 'cobelp53';
     const repo = CONFIG_GLOBAL.github?.repo || 'dashboard';
     const branch = CONFIG_GLOBAL.github?.branch || 'main';
+    const urlAppsScript = CONFIG_GLOBAL.votacao?.urlAppsScript || '';
     const ts = Date.now();
 
     const candidatos = [];
@@ -3461,6 +3462,14 @@ async function buscarDadosVoos() {
             if (parsed && Array.isArray(parsed.voos)) candidatos.push(parsed);
         } catch (e) {}
     }
+
+    // Candidato 0 (Prioridade em tempo real): Google Apps Script (nuvem Google -> SITAP -> JSON via GET)
+    const promAppsScript = (urlAppsScript && urlAppsScript.startsWith('https://script.google.com/'))
+        ? fetch(`${urlAppsScript}?acao=voos_p53&_cb=${ts}`, { cache: 'no-store' })
+            .then(r => r.ok ? r.json() : null)
+            .then(d => (d && Array.isArray(d.voos) && d.ultima_atualizacao) ? d : null)
+            .catch(() => null)
+        : Promise.resolve(null);
 
     // Candidato B: ./voos_data.json local / GitHub Pages
     const promLocal = fetch(`./voos_data.json?v=${ts}`, { cache: 'no-store' })
@@ -3486,7 +3495,7 @@ async function buscarDadosVoos() {
         .then(r => r.ok ? r.json() : null)
         .catch(() => null);
 
-    const resultados = await Promise.all([promLocal, promApi, promRaw]);
+    const resultados = await Promise.all([promAppsScript, promLocal, promApi, promRaw]);
     resultados.forEach(d => {
         if (d && Array.isArray(d.voos)) {
             candidatos.push(d);
@@ -3498,7 +3507,7 @@ async function buscarDadosVoos() {
         dadosVoosSitaer = candidatos[0];
         localStorage.setItem('cobel_voos_sitaer', JSON.stringify(dadosVoosSitaer));
         atualizarSlideVoosNaTela();
-        console.log(`Dados de voos P-53 sincronizados via GET (última atualização: ${dadosVoosSitaer.ultima_atualizacao}).`);
+        console.log(`Dados de voos P-53 sincronizados via GET (fonte: ${dadosVoosSitaer.fonte || 'SITAP'}, última atualização: ${dadosVoosSitaer.ultima_atualizacao}).`);
     }
 }
 
@@ -3700,9 +3709,9 @@ document.addEventListener('DOMContentLoaded', async () => {
     // 0. Carrega a configuração dinâmica externa
     await carregarConfiguracao();
 
-    // Busca dados de Voos SITAP (P-53) exclusivamente via GET (a cada 2 minutos para refletir o ciclo de 5 min do robô na nuvem)
+    // Busca dados de Voos SITAP (P-53) exclusivamente via GET (em tempo real via Google Apps Script a cada 5 minutos)
     await buscarDadosVoos();
-    setInterval(buscarDadosVoos, 120000);
+    setInterval(buscarDadosVoos, 300000);
 
     // Busca dados do Brasileirão Série A ao vivo via GET (a cada 5 minutos)
     await buscarDadosBrasileirao();
