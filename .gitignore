@@ -1,0 +1,9 @@
+# Arquivos do sistema macOS, Python e editor
+.DS_Store
+.vscode/
+__pycache__/
+*.pyc
+
+# Arquivos pessoais fora do escopo do dashboard
+Guia_Instalacao_Haval_H6.pdf
+Planner_Financeiro_App.html
