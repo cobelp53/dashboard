@@ -4032,11 +4032,11 @@ section h2 {
         grid-template-rows: none !important;
     }
 
-    /* No mobile, garante a ordem intuitiva com Filmes perto da Votação e Fotos bem lá embaixo */
+    /* No mobile: Programação de Bordo -> Programação de Voos -> Destaques -> Filmes -> Votação -> Fotos */
     .col-programacao { order: 1; }
-    .col-destaques:not(.col-destaques-2) { order: 2; }
-    .col-destaques-2 { order: 3; }
-    .col-voos-wide { order: 4; }
+    .col-voos-wide { order: 2; }
+    .col-destaques:not(.col-destaques-2) { order: 3; }
+    .col-destaques-2 { order: 4; }
     .col-filmes-faixa { order: 5; }
     .col-votacao { order: 6; }
     .col-fotos-faixa { order: 7; }
