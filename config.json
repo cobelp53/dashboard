@@ -184,21 +184,16 @@
   ],
   "destaques2": [
     {
-      "tipo": "brasileirao",
-      "tempo": 15000,
-      "visivel": true
-    },
-    {
       "tempo": 6000,
       "visivel": true,
       "url": "imagens/salajogos6.jpg",
       "legenda": "A Sala de Jogos está ficando cada dia melhor."
     },
     {
-      "tempo": 6000,
+      "tempo": 4000,
       "visivel": true,
       "url": "imagens/plataformadefrentedia.jpg",
-      "legenda": "Plataforma P-53 — Bacia de Campos"
+      "legenda": "Plataforma P53 - Produção atual: 45.975 bbl/dia e 1012 mil m3 de gás/dia"
     }
   ]
 }
