@@ -62,14 +62,43 @@ body {
     flex-shrink: 0;
 }
 
-/* 🔹 GRID PRINCIPAL */
+/* 🔹 GRID PRINCIPAL (TV 47" / DESKTOP - NOVO LAYOUT COBEL P-53) */
 .conteudo-grid {
     flex: 1;
     min-height: 0;
     display: grid;
-    grid-template-columns: 0.7fr 2.0fr 0.6fr;
+    grid-template-columns: 0.72fr 1.44fr 0.84fr 0.62fr;
+    grid-template-rows: 1.72fr 0.36fr 0.62fr;
+    grid-template-areas:
+        "programacao destaque1 destaque2 destaque2"
+        "voos        voos      voos      votacao"
+        "fotos       fotos     fotos     votacao";
     gap: var(--gap);
     overflow: hidden;
+}
+
+.col-programacao {
+    grid-area: programacao;
+}
+
+.col-destaques:not(.col-destaques-2) {
+    grid-area: destaque1;
+}
+
+.col-destaques-2 {
+    grid-area: destaque2;
+}
+
+.col-voos-wide {
+    grid-area: voos;
+}
+
+.col-fotos-faixa {
+    grid-area: fotos;
+}
+
+.col-votacao {
+    grid-area: votacao;
 }
 
 /* 🔹 HEADER */
@@ -3108,5 +3137,838 @@ section h2 {
     .voos-tabela td.col-voo-obs {
         font-size: 0.7rem;
         max-width: 140px;
+    }
+}
+
+/* ==========================================================================
+   📺 NOVO LAYOUT TV 47" — AJUSTES COMPACTOS, FAIXA VOOS SITAP & FOTOS PASSANDO
+   ========================================================================== */
+
+/* Cabeçalho (.topo) mais estreito para liberar altura para Programação e Destaques */
+.topo {
+    min-height: clamp(54px, 6.8vh, 76px);
+    padding: 0.28vw 0.65vw;
+}
+
+.logo-petrobras {
+    height: 5.8vh;
+}
+
+.logo-cobel-topo {
+    height: 4.8vh;
+}
+
+.centro-titulo h1 {
+    font-size: 1.75vw;
+}
+
+.centro-titulo h2 {
+    font-size: 0.92vw;
+}
+
+.previsao-container {
+    padding: 0.25vw 0.55vw;
+    gap: 0.45vw;
+}
+
+.item-clima .icone {
+    font-size: 0.95vw;
+    margin: 0;
+}
+
+.item-clima .temps {
+    font-size: 0.68vw;
+}
+
+.item-clima .vento {
+    font-size: 0.5vw;
+    margin-top: 0;
+}
+
+/* Setas do carrossel discretas na TV (aparecem claramente ao passar o mouse) */
+@media (min-width: 769px) {
+    .carrossel-wrapper .btn-carrossel {
+        opacity: 0.15;
+        width: 32px;
+        height: 32px;
+        font-size: 1rem;
+    }
+
+    .carrossel-wrapper:hover .btn-carrossel {
+        opacity: 0.95;
+    }
+
+    .btn-carrossel.anterior {
+        left: 6px;
+    }
+
+    .btn-carrossel.proximo {
+        right: 6px;
+    }
+}
+
+/* Ajustes compactos do Brasileirão quando exibido lado a lado nos Destaques */
+.col-destaques .slide-brasileirao-container {
+    padding: 0.55vw 0.7vw !important;
+}
+
+.col-destaques .brasileirao-header h2 {
+    font-size: 1.05vw !important;
+}
+
+.col-destaques .brasileirao-header p {
+    font-size: 0.62vw;
+}
+
+.col-destaques .brasileirao-colunas-container {
+    gap: 0.5vw;
+}
+
+.col-destaques .brasileirao-coluna {
+    padding: 0.4vw 0.45vw;
+}
+
+.col-destaques .brasileirao-coluna-jogos {
+    flex: 1.02;
+}
+
+.col-destaques .brasileirao-coluna-tabela {
+    flex: 1.38;
+}
+
+.col-destaques .brasileirao-tabela-header-flex {
+    gap: 0.35vw;
+    flex-wrap: nowrap;
+}
+
+.col-destaques .brasileirao-tabela-header-flex h3 {
+    font-size: 0.72vw !important;
+    white-space: nowrap;
+}
+
+.col-destaques .brasileirao-legenda-tabela {
+    gap: 0.3vw;
+    font-size: 0.52vw;
+    white-space: nowrap;
+    flex-shrink: 0;
+}
+
+.col-destaques .brasileirao-legenda-tabela .legenda-item {
+    white-space: nowrap;
+    gap: 0.15vw;
+    font-size: 0.52vw;
+    color: #cbd5e1;
+}
+
+.col-destaques .brasileirao-tabela {
+    table-layout: auto;
+    width: 100%;
+}
+
+.col-destaques .brasileirao-tabela th,
+.col-destaques .brasileirao-tabela td {
+    padding: 0.16vw 0.18vw;
+    font-size: 0.62vw;
+}
+
+.col-destaques .brasileirao-tabela td.col-pts {
+    font-size: 0.68vw;
+}
+
+.col-destaques .brasileirao-tabela td.col-dado {
+    font-size: 0.58vw;
+}
+
+.col-destaques .nome-clube-tabela {
+    max-width: 5.2vw;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.col-destaques .brasileirao-card-jogo {
+    padding: 0.2vw 0.32vw;
+    gap: 0.22vw;
+}
+
+.col-destaques .brasileirao-time {
+    font-size: 0.65vw;
+    gap: 0.22vw;
+}
+
+.col-destaques .brasileirao-placar.agendado {
+    font-size: 0.52vw;
+    padding: 0.1vw 0.28vw;
+}
+
+/* Programação de Bordo ajustada para mostrar todos os 7 itens de cada bloco sem rolagem */
+.col-programacao h2,
+.col-destaques h2,
+.col-votacao h2 {
+    margin-bottom: 0.35vw;
+    padding-bottom: 0.18vw;
+    font-size: 0.82vw;
+}
+
+.col-programacao .programacao-container {
+    gap: 0.35vw;
+}
+
+.col-programacao .prog-bloco {
+    padding: 0.35vw 0.55vw;
+    border-left-width: 0.32vw;
+}
+
+.col-programacao .prog-bloco h3 {
+    font-size: 0.72vw;
+    margin-bottom: 0.22vw !important;
+    margin-left: 0.15vw;
+    padding-bottom: 0.14vw;
+}
+
+.col-programacao .lista-programacao {
+    gap: 0.14vw;
+}
+
+.col-programacao .lista-programacao li {
+    padding: 0.16vw 0.32vw;
+    font-size: 0.72vw;
+    gap: 0.4vw;
+    line-height: 1.2;
+}
+
+/* Carrosséis lado a lado com legenda e indicadores compactos */
+.col-destaques .legenda {
+    padding: 0.3vw 0.5vw;
+    font-size: 0.95vw;
+    line-height: 1.25;
+}
+
+.col-destaques .carrossel-indicadores {
+    padding: 0.3vw 0.4vw 0.1vw;
+    gap: 6px;
+}
+
+.col-destaques .carrossel-dot {
+    width: 8px;
+    height: 8px;
+}
+
+.col-destaques .carrossel-dot.ativa {
+    width: 22px;
+}
+
+/* QR Code + Gráfico no canto inferior direito (ajustado à metade inferior sem cortes) */
+.col-votacao {
+    gap: 0.32vw;
+}
+
+.col-votacao .qr-bloco {
+    flex: 0.72;
+    padding: 0.22vw 0.45vw;
+    gap: 0.1vw;
+}
+
+.col-votacao .qr-bloco h3 {
+    font-size: 0.64vw;
+    margin-bottom: 0.08vw;
+}
+
+.col-votacao .qr-container img {
+    width: min(4.6vw, 84px);
+    border-radius: 0.4vw;
+}
+
+.col-votacao .grafico-bloco {
+    flex: 1.28;
+    padding: 0.25vw 0.45vw;
+    line-height: 1.2;
+}
+
+.col-votacao .grafico-bloco h3 {
+    font-size: 0.68vw;
+    margin-bottom: 0.15vw;
+}
+
+.col-votacao .grafico-container {
+    min-height: 55px;
+}
+
+.col-votacao .grafico-legenda {
+    row-gap: 0.12vw;
+    column-gap: 0.5vw;
+    margin-top: 0.18vw;
+}
+
+.col-votacao .legenda-item {
+    font-size: 0.58vw;
+}
+
+.col-votacao .grafico-bloco p {
+    display: none;
+}
+
+.col-votacao #link-votacao {
+    font-size: 0.62vw;
+}
+
+/* ==========================================================================
+   🚁 FAIXA ESTREITA E WIDE — PROGRAMAÇÃO DE VOOS (SITAP P-53)
+   ========================================================================== */
+.col-voos-wide {
+    padding: 0.35vw 0.65vw !important;
+    background: linear-gradient(90deg, #003b6f 0%, #004B87 45%, #0b3c5d 100%) !important;
+    color: #ffffff;
+    border-left: 0.35vw solid var(--petro-amarelo);
+    justify-content: center;
+}
+
+.voos-wide-conteudo {
+    display: flex;
+    align-items: center;
+    gap: 0.75vw;
+    width: 100%;
+    height: 100%;
+    min-height: 0;
+}
+
+.voos-wide-brand {
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    flex-shrink: 0;
+    padding-right: 0.8vw;
+    border-right: 1px solid rgba(255, 255, 255, 0.22);
+    min-width: 10.5vw;
+}
+
+.voos-wide-brand-topo {
+    display: flex;
+    align-items: center;
+    gap: 0.4vw;
+}
+
+.voos-wide-logo {
+    height: 1.55vw;
+    width: auto;
+    object-fit: contain;
+}
+
+.voos-wide-titulo {
+    font-size: 0.82vw;
+    font-weight: 800;
+    color: var(--petro-amarelo);
+    letter-spacing: 0.04vw;
+    line-height: 1.1;
+}
+
+.voos-wide-sub {
+    font-size: 0.58vw;
+    color: #cbd5e1;
+    margin-top: 0.15vw;
+    white-space: nowrap;
+}
+
+.voos-wide-atualizacao {
+    font-size: 0.56vw;
+    color: #93c5fd;
+    font-weight: 700;
+    margin-top: 0.12vw;
+}
+
+.voos-wide-lista {
+    flex: 1;
+    min-width: 0;
+    height: 100%;
+    display: flex;
+    align-items: center;
+    gap: 0.65vw;
+    overflow-x: auto;
+    scrollbar-width: thin;
+}
+
+.voos-wide-lista::-webkit-scrollbar {
+    height: 4px;
+}
+
+.voos-wide-lista::-webkit-scrollbar-thumb {
+    background: rgba(255, 255, 255, 0.3);
+    border-radius: 4px;
+}
+
+.voos-wide-card {
+    flex: 1 1 22vw;
+    min-width: 21vw;
+    max-width: 34vw;
+    height: 100%;
+    background: rgba(255, 255, 255, 0.96);
+    color: #0f172a;
+    border-radius: 0.6vw;
+    padding: 0.35vw 0.7vw;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.65vw;
+    border-left: 0.3vw solid var(--petro-verde);
+    box-shadow: 0 2px 6px rgba(0, 0, 0, 0.18);
+}
+
+.voos-wide-card.status-em-voo {
+    border-left-color: #16a34a;
+}
+
+.voos-wide-card.status-embarque {
+    border-left-color: #f59e0b;
+}
+
+.voos-wide-card.status-alerta {
+    border-left-color: #dc2626;
+}
+
+.voos-wide-card.status-finalizado {
+    border-left-color: #64748b;
+}
+
+.voos-wide-cia {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 0.15vw;
+    flex-shrink: 0;
+    min-width: 3.4vw;
+}
+
+.voos-wide-cia img {
+    height: 1.45vw;
+    max-width: 4vw;
+    object-fit: contain;
+}
+
+.voos-wide-modelo {
+    font-size: 0.56vw;
+    font-weight: 800;
+    background: #e2e8f0;
+    color: #1e293b;
+    padding: 0.08vw 0.35vw;
+    border-radius: 0.25vw;
+    white-space: nowrap;
+}
+
+.voos-wide-info {
+    flex: 1;
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    gap: 0.12vw;
+}
+
+.voos-wide-linha-topo {
+    display: flex;
+    align-items: center;
+    gap: 0.45vw;
+    flex-wrap: nowrap;
+}
+
+.voos-wide-num {
+    font-size: 0.78vw;
+    font-weight: 800;
+    color: var(--petro-azul);
+    white-space: nowrap;
+}
+
+.voos-wide-aero {
+    font-size: 0.62vw;
+    font-weight: 700;
+    color: #475569;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.voos-wide-rota {
+    font-size: 0.66vw;
+    font-weight: 700;
+    color: #0f172a;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.voos-wide-obs {
+    font-size: 0.55vw;
+    color: #b45309;
+    font-weight: 600;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.voos-wide-horarios {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-end;
+    justify-content: center;
+    gap: 0.18vw;
+    flex-shrink: 0;
+}
+
+.voos-wide-horas-par {
+    display: flex;
+    align-items: center;
+    gap: 0.45vw;
+    font-size: 0.68vw;
+    font-weight: 800;
+    color: #0f172a;
+    white-space: nowrap;
+}
+
+.voos-wide-hora-tag {
+    font-size: 0.52vw;
+    color: #64748b;
+    font-weight: 700;
+    text-transform: uppercase;
+    margin-right: 0.15vw;
+}
+
+.voos-wide-status-badge {
+    font-size: 0.62vw;
+    font-weight: 800;
+    padding: 0.14vw 0.5vw;
+    border-radius: 999px;
+    text-transform: uppercase;
+    letter-spacing: 0.03vw;
+    white-space: nowrap;
+    background: #dbeafe;
+    color: #1d4ed8;
+}
+
+.voos-wide-status-badge.status-em-voo {
+    background: #dcfce7;
+    color: #15803d;
+}
+
+.voos-wide-status-badge.status-embarque {
+    background: #fef3c7;
+    color: #b45309;
+}
+
+.voos-wide-status-badge.status-alerta {
+    background: #fee2e2;
+    color: #b91c1c;
+}
+
+.voos-wide-status-badge.status-finalizado {
+    background: #e2e8f0;
+    color: #475569;
+}
+
+.voos-wide-vazio {
+    display: flex;
+    align-items: center;
+    gap: 0.6vw;
+    font-size: 0.78vw;
+    color: #e2e8f0;
+    font-weight: 600;
+}
+
+/* ==========================================================================
+   📸 FAIXA DE FOTOS PASSANDO (GALERIA ALEATÓRIA — PASTA / GOOGLE FOTOS)
+   ========================================================================== */
+.col-fotos-faixa {
+    padding: 0.35vw 0.6vw !important;
+    background: linear-gradient(180deg, #0f172a 0%, #1e293b 100%) !important;
+    border-top: 2px solid var(--petro-amarelo);
+    display: flex;
+    flex-direction: column;
+    gap: 0.3vw;
+    overflow: hidden;
+}
+
+.fotos-faixa-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-shrink: 0;
+    padding: 0 0.2vw;
+}
+
+.fotos-faixa-titulo {
+    font-size: 0.74vw;
+    font-weight: 800;
+    color: var(--petro-amarelo);
+    letter-spacing: 0.05vw;
+    text-transform: uppercase;
+}
+
+.fotos-faixa-acoes {
+    display: flex;
+    align-items: center;
+    gap: 0.5vw;
+}
+
+.fotos-faixa-status {
+    font-size: 0.6vw;
+    color: #94a3b8;
+    font-weight: 600;
+}
+
+.btn-selecionar-pasta {
+    background: rgba(255, 255, 255, 0.12);
+    color: #f8fafc;
+    border: 1px solid rgba(255, 255, 255, 0.22);
+    border-radius: 0.35vw;
+    padding: 0.15vw 0.55vw;
+    font-size: 0.6vw;
+    font-weight: 700;
+    cursor: pointer;
+    transition: all 0.2s ease;
+}
+
+.btn-selecionar-pasta:hover {
+    background: var(--petro-amarelo);
+    color: #0f172a;
+    border-color: var(--petro-amarelo);
+}
+
+.fotos-faixa-viewport {
+    flex: 1;
+    min-height: 0;
+    width: 100%;
+    overflow: hidden;
+    position: relative;
+    display: flex;
+    align-items: center;
+    mask-image: linear-gradient(90deg, transparent 0%, #000 2%, #000 98%, transparent 100%);
+    -webkit-mask-image: linear-gradient(90deg, transparent 0%, #000 2%, #000 98%, transparent 100%);
+}
+
+.fotos-faixa-track {
+    display: flex;
+    align-items: center;
+    gap: 0.65vw;
+    height: 100%;
+    width: max-content;
+    animation: cobel-fotos-marquee var(--fotos-duracao, 50s) linear infinite;
+}
+
+.fotos-faixa-viewport:hover .fotos-faixa-track {
+    animation-play-state: paused;
+}
+
+@keyframes cobel-fotos-marquee {
+    0% {
+        transform: translateX(0);
+    }
+    100% {
+        transform: translateX(-50%);
+    }
+}
+
+.foto-faixa-card {
+    height: 100%;
+    aspect-ratio: 16 / 10;
+    border-radius: 0.55vw;
+    overflow: hidden;
+    background: #020617;
+    border: 2px solid rgba(255, 255, 255, 0.18);
+    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.38);
+    flex-shrink: 0;
+    transition: transform 0.25s ease, border-color 0.25s ease;
+}
+
+.foto-faixa-card:hover {
+    transform: scale(1.03);
+    border-color: var(--petro-amarelo);
+}
+
+.foto-faixa-card img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    display: block;
+}
+
+/* Seletor Carrossel 1 / Carrossel 2 no Admin */
+.cobel-seletor-carrossel {
+    display: flex;
+    gap: 10px;
+    margin-bottom: 14px;
+}
+
+.cobel-btn-sel-carrossel {
+    flex: 1;
+    padding: 10px 14px;
+    border-radius: 8px;
+    border: 2px solid #cbd5e1;
+    background: #f8fafc;
+    color: #334155;
+    font-weight: 700;
+    font-size: 0.9rem;
+    cursor: pointer;
+    transition: all 0.2s ease;
+}
+
+.cobel-btn-sel-carrossel.active {
+    background: var(--petro-azul);
+    color: #ffffff;
+    border-color: var(--petro-azul);
+    box-shadow: 0 2px 8px rgba(0, 75, 135, 0.25);
+}
+
+/* ==========================================================================
+   📱 RESPONSIVO MOBILE PARA AS NOVAS SEÇÕES (<= 768px)
+   ========================================================================== */
+@media (max-width: 768px) {
+    .conteudo-grid {
+        display: flex !important;
+        flex-direction: column !important;
+        grid-template-areas: none !important;
+        grid-template-columns: none !important;
+        grid-template-rows: none !important;
+    }
+
+    /* No mobile, garante a ordem intuitiva com Fotos Passando bem lá embaixo depois da Votação */
+    .col-programacao { order: 1; }
+    .col-destaques:not(.col-destaques-2) { order: 2; }
+    .col-destaques-2 { order: 3; }
+    .col-voos-wide { order: 4; }
+    .col-votacao { order: 5; }
+    .col-fotos-faixa { order: 6; }
+
+    .col-programacao .prog-bloco {
+        padding: 6px;
+        border-left-width: 4px;
+    }
+
+    .col-programacao .lista-programacao li {
+        font-size: 0.9rem;
+        padding: 8px;
+    }
+
+    .col-voos-wide {
+        padding: 12px !important;
+        border-left-width: 4px;
+    }
+
+    .voos-wide-conteudo {
+        flex-direction: column;
+        align-items: stretch;
+        gap: 10px;
+    }
+
+    .voos-wide-brand {
+        border-right: none;
+        border-bottom: 1px solid rgba(255, 255, 255, 0.2);
+        padding-right: 0;
+        padding-bottom: 8px;
+        min-width: unset;
+    }
+
+    .voos-wide-logo {
+        height: 22px;
+    }
+
+    .voos-wide-titulo {
+        font-size: 0.95rem;
+    }
+
+    .voos-wide-sub,
+    .voos-wide-atualizacao {
+        font-size: 0.75rem;
+    }
+
+    .voos-wide-lista {
+        flex-direction: column;
+        align-items: stretch;
+        gap: 8px;
+        overflow-x: visible;
+    }
+
+    .voos-wide-card {
+        min-width: 100%;
+        max-width: 100%;
+        padding: 10px;
+        border-radius: 8px;
+        border-left-width: 4px;
+        gap: 10px;
+    }
+
+    .voos-wide-cia {
+        min-width: 44px;
+    }
+
+    .voos-wide-cia img {
+        height: 22px;
+        max-width: 55px;
+    }
+
+    .voos-wide-modelo {
+        font-size: 0.7rem;
+        padding: 2px 6px;
+        border-radius: 4px;
+    }
+
+    .voos-wide-num {
+        font-size: 0.92rem;
+    }
+
+    .voos-wide-aero,
+    .voos-wide-rota {
+        font-size: 0.8rem;
+        white-space: normal;
+    }
+
+    .voos-wide-obs {
+        font-size: 0.72rem;
+        white-space: normal;
+    }
+
+    .voos-wide-horas-par {
+        font-size: 0.82rem;
+        gap: 8px;
+    }
+
+    .voos-wide-hora-tag {
+        font-size: 0.65rem;
+    }
+
+    .voos-wide-status-badge {
+        font-size: 0.7rem;
+        padding: 3px 8px;
+    }
+
+    .voos-wide-vazio {
+        font-size: 0.88rem;
+    }
+
+    .col-fotos-faixa {
+        padding: 12px !important;
+        gap: 10px;
+    }
+
+    .fotos-faixa-titulo {
+        font-size: 0.95rem;
+    }
+
+    .fotos-faixa-status {
+        font-size: 0.75rem;
+    }
+
+    .btn-selecionar-pasta {
+        display: none;
+    }
+
+    .fotos-faixa-viewport {
+        height: 155px;
+    }
+
+    .fotos-faixa-track {
+        gap: 10px;
+    }
+
+    .foto-faixa-card {
+        border-radius: 8px;
     }
 }

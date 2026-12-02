@@ -7,6 +7,7 @@
       "tituloRefeitorio": "🍽️ Refeitório",
       "tituloEstaSemana": "🗓️ Esta Semana",
       "tituloDestaques": "🖼️ DESTAQUES",
+      "tituloDestaques2": "🌟 DESTAQUES EXTRAS",
       "tituloVotacaoPC": "💬 PARTICIPE DA COBEL",
       "tituloVotacaoMobile": "📈 RESULTADO DA VOTAÇÃO",
       "subtituloVotacao": "Leve com você nosso painel!",
@@ -57,6 +58,12 @@
       "owner": "cobelp53",
       "repo": "dashboard",
       "branch": "main"
+    },
+    "galeria": {
+      "titulo": "📸 MOMENTOS P-53",
+      "albumGoogleFotos": "https://photos.app.goo.gl/qCg7F1HDynM1cPFw6",
+      "pastaLocal": "imagens/galeria",
+      "segundosPorFoto": 12
     }
   },
   "programacaoDia": [
@@ -135,7 +142,7 @@
     {
       "tipo": "voos",
       "tempo": 10000,
-      "visivel": true
+      "visivel": false
     },
     {
       "tipo": "brasileirao",
@@ -145,7 +152,7 @@
     {
       "tempo": 3000,
       "visivel": true,
-      "url": "imagens/banner_cinema.jpg",
+      "url": "imagens/banner cinema.jpg",
       "legenda": ""
     },
     {
@@ -180,6 +187,25 @@
       "visivel": false,
       "url": "imagens/lagoaazul.mov",
       "legenda": "Já ouviram falar da Lagoa Azul aqui da P-53??"
+    }
+  ],
+  "destaques2": [
+    {
+      "tipo": "brasileirao",
+      "tempo": 15000,
+      "visivel": true
+    },
+    {
+      "tempo": 6000,
+      "visivel": true,
+      "url": "imagens/salajogos6.jpg",
+      "legenda": "A Sala de Jogos está ficando cada dia melhor."
+    },
+    {
+      "tempo": 6000,
+      "visivel": true,
+      "url": "imagens/plataformadefrentedia.jpg",
+      "legenda": "Plataforma P-53 — Bacia de Campos"
     }
   ]
 }

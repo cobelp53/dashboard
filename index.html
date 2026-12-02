@@ -68,6 +68,39 @@
                 <div id="carrossel-indicadores" class="carrossel-indicadores" role="tablist" aria-label="Indicadores de slides"></div>
             </section>
 
+            <section class="col-destaques col-destaques-2">
+                <h2 id="titulo-destaques-2">🌟 DESTAQUES EXTRAS</h2>
+                <div class="carrossel-wrapper" id="carrossel-wrapper-2">
+                    <div id="carrossel-imagens-2" class="carrossel"></div>
+                    <button class="btn-carrossel anterior" onclick="mudarSlideManual2(-1)" aria-label="Slide anterior do segundo carrossel">&#10094;</button>
+                    <button class="btn-carrossel proximo" onclick="mudarSlideManual2(1)" aria-label="Próximo slide do segundo carrossel">&#10095;</button>
+                </div>
+                <div id="legenda-imagem-2" class="legenda"></div>
+                <div id="carrossel-indicadores-2" class="carrossel-indicadores" role="tablist" aria-label="Indicadores do segundo carrossel"></div>
+            </section>
+
+            <section class="col-voos-wide" id="secao-voos-wide">
+                <div id="voos-wide-conteudo" class="voos-wide-conteudo">
+                    <!-- JS preenche com os voos do SITAP P-53 -->
+                </div>
+            </section>
+
+            <section class="col-fotos-faixa" id="secao-fotos-faixa">
+                <div class="fotos-faixa-header">
+                    <span class="fotos-faixa-titulo" id="titulo-galeria-fotos">📸 MOMENTOS P-53</span>
+                    <div class="fotos-faixa-acoes">
+                        <span class="fotos-faixa-status" id="status-galeria-fotos">Carregando fotos...</span>
+                        <button type="button" class="btn-selecionar-pasta" onclick="document.getElementById('input-pasta-fotos').click()" title="Selecionar uma pasta local de fotos neste computador">📁 Pasta Local</button>
+                        <input type="file" id="input-pasta-fotos" webkitdirectory directory multiple accept="image/*" onchange="carregarFotosDePastaLocal(this)" style="display:none;">
+                    </div>
+                </div>
+                <div class="fotos-faixa-viewport" id="fotos-faixa-viewport">
+                    <div class="fotos-faixa-track" id="fotos-faixa-track">
+                        <!-- JS preenche com as fotos aleatórias passando -->
+                    </div>
+                </div>
+            </section>
+
             <section class="col-votacao">
                 <h2 class="titulo-interacao">
                     <span class="texto-pc" id="titulo-votacao-pc">💬 PARTICIPE DA COBEL</span>
@@ -88,7 +121,7 @@
                         <div id="grafico-error" class="grafico-error" style="display:none;"></div>
                     </div>
 
-                    <!-- Legenda Customizada (Responsiva: Horizontal no PC, Vertical no Mobile) -->
+                    <!-- Legenda Customizada (Responsiva: Horizontal no PC, Vertical no Mobile) teste-->
                     <div id="grafico-legenda-custom" class="grafico-legenda"></div>
 
                     <!-- 🚀 O BOTÃO FOI MOVIDO PARA CÁ (Fora do container do gráfico) -->
@@ -216,6 +249,29 @@
                         <label>Título do Gráfico de Votos:</label>
                         <input type="text" id="cfg-rotuloVotacaoFilme" placeholder="Ex: 🗳️ Votação do filme">
                     </div>
+                    <div class="cobel-form-grupo">
+                        <label>Título do Novo Destaque (Carrossel 2):</label>
+                        <input type="text" id="cfg-tituloDestaques2" placeholder="Ex: 🌟 DESTAQUES EXTRAS">
+                    </div>
+                    <div class="cobel-form-grupo">
+                        <label>Título da Faixa de Fotos Passando:</label>
+                        <input type="text" id="cfg-galeriaTitulo" placeholder="Ex: 📸 MOMENTOS P-53">
+                    </div>
+                    <div class="cobel-form-grupo">
+                        <label>Link do Álbum Google Fotos (Faixa de Fotos Passando):</label>
+                        <input type="text" id="cfg-galeriaAlbum" placeholder="https://photos.app.goo.gl/...">
+                        <span style="color: #64748b; font-size: 0.8rem; display:block; margin-top: 4px;">Cole o link público de qualquer álbum do Google Fotos e clique em "Salvar Tudo no GitHub" para trocar as fotos automaticamente.</span>
+                    </div>
+                    <div class="cobel-form-grid-2">
+                        <div class="cobel-form-grupo">
+                            <label>Pasta Local de Fotos no Repositório (ex: imagens/galeria):</label>
+                            <input type="text" id="cfg-galeriaPasta" placeholder="imagens/galeria">
+                        </div>
+                        <div class="cobel-form-grupo">
+                            <label>Velocidade das Fotos (segundos por foto — maior = mais devagar):</label>
+                            <input type="number" id="cfg-galeriaSegundosPorFoto" min="3" max="60" placeholder="12">
+                        </div>
+                    </div>
                     <div class="cobel-form-grid-2">
                         <div class="cobel-form-grupo">
                             <label>Tempo Slide do Carrossel Padrão (ms):</label>
@@ -271,7 +327,7 @@
                 <!-- ABA: CARROSSEL -->
                 <div id="tab-carrossel" class="cobel-tab-conteudo">
                     <div class="cobel-aba-titulo-flex">
-                        <h3>🖼️ Gerenciar Carrossel (Slides, Imagens e Vídeos)</h3>
+                        <h3>🖼️ Gerenciar Carrosséis (Destaque 1 e Destaque 2)</h3>
                         <div class="cobel-botoes-acoes-carrossel">
                             <button class="cobel-btn-adicionar" onclick="cobelCarrosselAdicionarTexto()">📝 Novo Card de Texto</button>
                             <button class="cobel-btn-adicionar" onclick="cobelCarrosselAdicionarMidia()">🖼️ Novo Slide de Mídia</button>
@@ -279,7 +335,11 @@
                             <input type="file" id="carrossel-file-upload" accept="image/*,video/*" onchange="cobelCarrosselFazerUpload(this)" style="display:none;">
                         </div>
                     </div>
-                    <p style="color: #64748b; font-size: 0.9rem; margin-bottom: 15px;">Dica: Use os botões ⬆️ e ⬇️ para ordenar a sequência dos slides.</p>
+                    <div class="cobel-seletor-carrossel">
+                        <button type="button" id="btn-sel-carrossel-1" class="cobel-btn-sel-carrossel active" onclick="cobelSelecionarCarrosselAdmin(1)">🖼️ Carrossel 1 (Destaque Atual)</button>
+                        <button type="button" id="btn-sel-carrossel-2" class="cobel-btn-sel-carrossel" onclick="cobelSelecionarCarrosselAdmin(2)">🌟 Carrossel 2 (Novo Destaque)</button>
+                    </div>
+                    <p style="color: #64748b; font-size: 0.9rem; margin-bottom: 15px;">Dica: Use os botões acima para alternar entre o Carrossel 1 e o Carrossel 2, e ⬆️/⬇️ para ordenar os slides.</p>
                     <div id="carrossel-lista-cards" class="cobel-admin-carrossel-lista">
                         <!-- JS preenche -->
                     </div>
@@ -315,9 +375,9 @@
                     <h3>📊 Controle de Votação e Administração</h3>
                     <p style="color:#64748b; font-size: 0.95rem; margin-bottom: 20px;">Zerar a contagem de votos da planilha e monitorar o status do painel.</p>
                     <div class="cobel-admin-card-acoes" style="margin-bottom: 20px;">
-                        <h4>🚁 Informativo de Voos SITAER (P-53)</h4>
-                        <p style="color:#64748b; font-size: 0.9rem; margin-bottom: 10px;">Dispara imediatamente o robô de consulta ao SITAER no GitHub Actions para buscar os voos atuais da P-53.</p>
-                        <button id="cobel-btn-atualizar-voos" class="cobel-btn-adicionar" style="padding: 12px 24px; font-size: 0.9rem;" onclick="cobelDispararAtualizacaoVoos()">🔄 Atualizar Voos do SITAER Agora</button>
+                        <h4>🚁 Informativo de Voos SITAP (P-53)</h4>
+                        <p style="color:#64748b; font-size: 0.9rem; margin-bottom: 10px;">Dispara imediatamente o robô de consulta ao SITAP no GitHub Actions para buscar os voos atuais da P-53.</p>
+                        <button id="cobel-btn-atualizar-voos" class="cobel-btn-adicionar" style="padding: 12px 24px; font-size: 0.9rem;" onclick="cobelDispararAtualizacaoVoos()">🔄 Atualizar Voos do SITAP Agora</button>
                         <span id="cobel-status-voos-acao" class="cobel-status-mensagem"></span>
                     </div>
 

@@ -16,6 +16,7 @@ let CONFIG_GLOBAL = {
         tituloRefeitorio: "🍽️ Refeitório",
         tituloEstaSemana: "🗓️ Esta Semana",
         tituloDestaques: "🖼️ DESTAQUES",
+        tituloDestaques2: "🌟 DESTAQUES EXTRAS",
         tituloVotacaoPC: "💬 PARTICIPE DA COBEL",
         tituloVotacaoMobile: "📈 RESULTADO DA VOTAÇÃO",
         subtituloVotacao: "Use o QR Code e fique por dentro",
@@ -83,6 +84,14 @@ let CONFIG_GLOBAL = {
         owner: "cobelp53",
         repo: "dashboard",
         branch: "main"
+    },
+
+    // 📸 Configurações da Faixa de Fotos Passando (Pasta / Google Fotos)
+    galeria: {
+        titulo: "📸 MOMENTOS P-53",
+        albumGoogleFotos: "https://photos.app.goo.gl/qCg7F1HDynM1cPFw6",
+        pastaLocal: "imagens/galeria",
+        segundosPorFoto: 12
     }
 };
 
@@ -127,6 +136,13 @@ let destaques = [
     }
 ];
 
+// 🔹 SLIDES DO SEGUNDO CARROSSEL (NOVO DESTAQUE - LADO A LADO NA TV 47")
+let destaques2 = [
+    { tipo: "brasileirao", tempo: 15000, visivel: true },
+    { url: "imagens/salajogos6.jpg", legenda: "A Sala de Jogos está ficando cada dia melhor.", tempo: 6000, visivel: true },
+    { url: "imagens/plataformadefrentedia.jpg", legenda: "Plataforma P-53 — Bacia de Campos", tempo: 6000, visivel: true }
+];
+
 
 // =========================================================================
 // 🖥️ INICIALIZAÇÃO E RENDERIZAÇÃO DA INTERFACE (DOM)
@@ -143,6 +159,8 @@ function inicializarTextosInterface() {
         'titulo-refeitorio': CONFIG_GLOBAL.textos.tituloRefeitorio,
         'titulo-esta-semana': CONFIG_GLOBAL.textos.tituloEstaSemana,
         'titulo-destaques': CONFIG_GLOBAL.textos.tituloDestaques,
+        'titulo-destaques-2': CONFIG_GLOBAL.textos.tituloDestaques2 || "🌟 DESTAQUES EXTRAS",
+        'titulo-galeria-fotos': CONFIG_GLOBAL.galeria?.titulo || "📸 MOMENTOS P-53",
         'titulo-votacao-pc': CONFIG_GLOBAL.textos.tituloVotacaoPC,
         'titulo-votacao-mobile': CONFIG_GLOBAL.textos.tituloVotacaoMobile,
         'qr-subtitulo': CONFIG_GLOBAL.textos.subtituloVotacao,
@@ -316,18 +334,15 @@ let destaquesAtivos = [];
 /**
  * Renderiza os slides (Imagens, Vídeos ou Caixa de Textos Informativos) na tela
  */
-// Filtra os destaques de acordo com as regras de agendamento (data/hora e dias da semana)
-function obterDestaquesFiltrados() {
+// Filtra qualquer lista de destaques de acordo com as regras de agendamento (data/hora e dias da semana)
+function obterDestaquesFiltradosLista(listaOrigem) {
     const agora = new Date();
-    // Ex: "Dom", "Seg", "Ter", "Qua", "Qui", "Sex", "Sab"
     const diasSemanaNomes = ["Dom", "Seg", "Ter", "Qua", "Qui", "Sex", "Sab"];
     const diaSemanaAtual = diasSemanaNomes[agora.getDay()];
 
-    return destaques.filter(item => {
-        // Se visivel for false, oculta
+    return (listaOrigem || []).filter(item => {
         if (item.visivel === false) return false;
 
-        // 1. Programação por Data/Hora de início e fim
         if (item.dataInicio) {
             const dataIni = new Date(item.dataInicio.replace(" ", "T"));
             if (!isNaN(dataIni.getTime()) && agora < dataIni) {
@@ -341,7 +356,6 @@ function obterDestaquesFiltrados() {
             }
         }
 
-        // 2. Programação por Dia da Semana (e.g. ["Qua", "Sab"] ou "Qua")
         if (item.diasSemana) {
             const dias = Array.isArray(item.diasSemana) ? item.diasSemana : [item.diasSemana];
             if (dias.length > 0 && !dias.includes(diaSemanaAtual)) {
@@ -351,6 +365,10 @@ function obterDestaquesFiltrados() {
 
         return true;
     });
+}
+
+function obterDestaquesFiltrados() {
+    return obterDestaquesFiltradosLista(destaques);
 }
 
 // Verifica periodicamente se os destaques agendados mudaram e atualiza o carrossel se necessário
@@ -791,6 +809,203 @@ function atualizarLegenda(index) {
     }
 }
 
+// =========================================================================
+// 🌟 SEGUNDO CARROSSEL — NOVO DESTAQUE (LADO A LADO NA TV 47")
+// =========================================================================
+
+let indiceImagem2 = 0;
+let timerCarrossel2;
+let destaquesAtivos2 = [];
+
+function renderizarCarrossel2() {
+    const container = document.getElementById('carrossel-imagens-2');
+    if (!container) return;
+    container.innerHTML = '';
+
+    destaquesAtivos2 = obterDestaquesFiltradosLista(destaques2);
+    if (indiceImagem2 >= destaquesAtivos2.length || indiceImagem2 < 0) {
+        indiceImagem2 = 0;
+    }
+
+    destaquesAtivos2.forEach((item, i) => {
+        if (item.tipo === "brasileirao") {
+            const div = document.createElement('div');
+            div.className = `slide-texto slide-brasileirao-container ${i === 0 ? 'ativa' : ''}`;
+            div.innerHTML = gerarHTMLSlideBrasileirao();
+            container.appendChild(div);
+        } else if (item.tipo === "voos") {
+            const div = document.createElement('div');
+            div.className = `slide-texto slide-voos-container ${i === 0 ? 'ativa' : ''}`;
+            div.innerHTML = gerarHTMLSlideVoos();
+            container.appendChild(div);
+        } else if (item.tipo === "iframe" || item.tipo === "url") {
+            const iframe = document.createElement('iframe');
+            iframe.src = item.url;
+            iframe.className = i === 0 ? 'ativa' : '';
+            iframe.style.border = 'none';
+            iframe.style.width = '100%';
+            iframe.style.height = '100%';
+            iframe.style.background = '#ffffff';
+            container.appendChild(iframe);
+        } else if (item.url) {
+            const isVideo = /\.(mp4|webm|ogg|mov)$/i.test(item.url);
+            if (isVideo) {
+                const video = document.createElement('video');
+                video.src = item.url;
+                video.className = i === 0 ? 'ativa' : '';
+                video.autoplay = true;
+                video.loop = false;
+                video.muted = true;
+                video.setAttribute('playsinline', '');
+                video.setAttribute('webkit-playsinline', '');
+                container.appendChild(video);
+            } else {
+                const img = document.createElement('img');
+                img.src = item.url;
+                img.className = i === 0 ? 'ativa' : '';
+                container.appendChild(img);
+            }
+        } else if (item.texto) {
+            const div = document.createElement('div');
+            div.className = `slide-texto ${i === 0 ? 'ativa' : ''}`;
+            div.innerHTML = (item.titulo ? `<h3>${item.titulo}</h3>` : '') + `<p>${item.texto}</p>`;
+            container.appendChild(div);
+        }
+    });
+
+    renderizarIndicadoresCarrossel2();
+    atualizarLegenda2(0);
+
+    const primeiroSlide = container.firstElementChild;
+    if (primeiroSlide && primeiroSlide.tagName === 'VIDEO') {
+        primeiroSlide.currentTime = 0;
+        primeiroSlide.play().catch(e => console.log("Erro ao reproduzir primeiro vídeo (Carrossel 2):", e));
+    }
+}
+
+function renderizarIndicadoresCarrossel2() {
+    const containerDots = document.getElementById('carrossel-indicadores-2');
+    if (!containerDots) return;
+    containerDots.innerHTML = '';
+
+    if (!destaquesAtivos2 || destaquesAtivos2.length <= 1) {
+        containerDots.style.display = 'none';
+        return;
+    }
+
+    containerDots.style.display = 'flex';
+    destaquesAtivos2.forEach((_, idx) => {
+        const dot = document.createElement('button');
+        dot.type = 'button';
+        dot.className = `carrossel-dot ${idx === indiceImagem2 ? 'ativa' : ''}`;
+        dot.setAttribute('aria-label', `Ir para o banner ${idx + 1} do segundo carrossel`);
+        dot.onclick = () => irParaSlideManual2(idx);
+        containerDots.appendChild(dot);
+    });
+}
+
+function atualizarIndicadoresCarrossel2(index) {
+    const dots = document.querySelectorAll('#carrossel-indicadores-2 .carrossel-dot');
+    dots.forEach((dot, i) => {
+        dot.classList.toggle('ativa', i === index);
+    });
+}
+
+function irParaSlideManual2(novoIndice) {
+    const slides = document.querySelectorAll('#carrossel-imagens-2 > *');
+    if (slides.length === 0 || novoIndice === indiceImagem2) return;
+    clearTimeout(timerCarrossel2);
+    const delta = (novoIndice - indiceImagem2 + slides.length) % slides.length;
+    mudarSlide2(delta);
+    iniciarCarrossel2();
+}
+
+function mudarSlide2(direcao) {
+    const slides = document.querySelectorAll('#carrossel-imagens-2 > *');
+    if (slides.length === 0) return;
+
+    if (indiceImagem2 >= slides.length || indiceImagem2 < 0) indiceImagem2 = 0;
+
+    const slideAnterior = slides[indiceImagem2];
+    if (slideAnterior) {
+        if (slideAnterior.tagName === 'VIDEO') {
+            slideAnterior.pause();
+            slideAnterior.onended = null;
+            slideAnterior.onerror = null;
+        }
+        slideAnterior.classList.remove('ativa');
+    }
+
+    indiceImagem2 = (indiceImagem2 + direcao + slides.length) % slides.length;
+    if (indiceImagem2 >= slides.length || indiceImagem2 < 0) indiceImagem2 = 0;
+
+    const novoSlide = slides[indiceImagem2];
+    if (novoSlide) {
+        novoSlide.classList.add('ativa');
+        if (novoSlide.tagName === 'VIDEO') {
+            novoSlide.currentTime = 0;
+            novoSlide.play().catch(e => console.log("Erro ao reproduzir vídeo (Carrossel 2):", e));
+        }
+    }
+
+    atualizarLegenda2(indiceImagem2);
+}
+
+function mudarSlideManual2(direcao) {
+    clearTimeout(timerCarrossel2);
+    mudarSlide2(direcao);
+    iniciarCarrossel2();
+}
+
+function iniciarCarrossel2() {
+    clearTimeout(timerCarrossel2);
+    const slides = document.querySelectorAll('#carrossel-imagens-2 > *');
+    if (slides.length === 0) return;
+
+    if (indiceImagem2 >= slides.length || indiceImagem2 < 0) indiceImagem2 = 0;
+    const slideAtual = slides[indiceImagem2];
+    if (!slideAtual) return;
+
+    if (slideAtual.tagName === 'VIDEO') {
+        slideAtual.loop = false;
+        slideAtual.onended = () => {
+            mudarSlide2(1);
+            iniciarCarrossel2();
+        };
+        slideAtual.onerror = () => {
+            mudarSlide2(1);
+            iniciarCarrossel2();
+        };
+        const tempoSeguranca = CONFIG_GLOBAL.sistemas.limiteTempoVideoMs || 60000;
+        timerCarrossel2 = setTimeout(() => {
+            mudarSlide2(1);
+            iniciarCarrossel2();
+        }, tempoSeguranca);
+    } else {
+        const item = destaquesAtivos2[indiceImagem2];
+        const tempoAtual = (item && item.tempo) || CONFIG_GLOBAL.sistemas.intervaloCarrosselPadraoMs || 10000;
+        timerCarrossel2 = setTimeout(() => {
+            mudarSlide2(1);
+            iniciarCarrossel2();
+        }, tempoAtual);
+    }
+}
+
+function atualizarLegenda2(index) {
+    atualizarIndicadoresCarrossel2(index);
+    if (index >= destaquesAtivos2.length || index < 0) return;
+    const item = destaquesAtivos2[index];
+    const elLegenda = document.getElementById('legenda-imagem-2');
+    if (elLegenda) {
+        if (item && item.legenda) {
+            elLegenda.textContent = item.legenda;
+            elLegenda.style.display = 'block';
+        } else {
+            elLegenda.style.display = 'none';
+        }
+    }
+}
+
 
 // =========================================================================
 // 🌦️ INTEGRAÇÃO DA PREVISÃO DO TEMPO (API OPEN-METEO)
@@ -1151,6 +1366,16 @@ function cobelPopulaFormularios() {
     document.getElementById('cfg-subtituloVotacao').value = CONFIG_GLOBAL.textos.subtituloVotacao || "";
     document.getElementById('cfg-textoVotacaoPCInstrucao').value = CONFIG_GLOBAL.textos.textoVotacaoPCInstrucao || "";
     document.getElementById('cfg-rotuloVotacaoFilme').value = CONFIG_GLOBAL.textos.rotuloVotacaoFilme || "";
+    const elTitD2 = document.getElementById('cfg-tituloDestaques2');
+    if (elTitD2) elTitD2.value = CONFIG_GLOBAL.textos.tituloDestaques2 || "🌟 DESTAQUES EXTRAS";
+    const elGalTit = document.getElementById('cfg-galeriaTitulo');
+    if (elGalTit) elGalTit.value = CONFIG_GLOBAL.galeria?.titulo || "📸 MOMENTOS P-53";
+    const elGalAlb = document.getElementById('cfg-galeriaAlbum');
+    if (elGalAlb) elGalAlb.value = CONFIG_GLOBAL.galeria?.albumGoogleFotos || "";
+    const elGalPas = document.getElementById('cfg-galeriaPasta');
+    if (elGalPas) elGalPas.value = CONFIG_GLOBAL.galeria?.pastaLocal || "imagens/galeria";
+    const elGalVel = document.getElementById('cfg-galeriaSegundosPorFoto');
+    if (elGalVel) elGalVel.value = CONFIG_GLOBAL.galeria?.segundosPorFoto || 12;
     document.getElementById('cfg-intervaloCarrosselPadraoMs').value = CONFIG_GLOBAL.sistemas.intervaloCarrosselPadraoMs || 10000;
     document.getElementById('cfg-senhaAdmin').value = CONFIG_GLOBAL.seguranca.senhaAdmin || "";
 
@@ -1232,13 +1457,38 @@ function cobelSemanaExcluir(index) {
     cobelSemanaRenderLista();
 }
 
+let cobelCarrosselAdminAtivo = 1;
+
+function cobelObterListaCarrosselAdmin() {
+    return cobelCarrosselAdminAtivo === 2 ? destaques2 : destaques;
+}
+
+function cobelDefinirListaCarrosselAdmin(novaLista) {
+    if (cobelCarrosselAdminAtivo === 2) {
+        destaques2 = novaLista;
+    } else {
+        destaques = novaLista;
+    }
+}
+
+function cobelSelecionarCarrosselAdmin(num) {
+    cobelLerListasDaMemoriaHTML();
+    cobelCarrosselAdminAtivo = num === 2 ? 2 : 1;
+    const b1 = document.getElementById('btn-sel-carrossel-1');
+    const b2 = document.getElementById('btn-sel-carrossel-2');
+    if (b1) b1.classList.toggle('active', cobelCarrosselAdminAtivo === 1);
+    if (b2) b2.classList.toggle('active', cobelCarrosselAdminAtivo === 2);
+    cobelCarrosselRenderLista();
+}
+
 /**
- * Renderiza os cards dos slides do Carrossel na administração
+ * Renderiza os cards dos slides do Carrossel na administração (Carrossel 1 ou 2)
  */
 function cobelCarrosselRenderLista() {
     const listDiv = document.getElementById('carrossel-lista-cards');
     if (!listDiv) return;
-    listDiv.innerHTML = destaques.map((item, index) => {
+    const listaAtual = cobelObterListaCarrosselAdmin();
+    listDiv.innerHTML = listaAtual.map((item, index) => {
         const isVoos = item.tipo === "voos";
         const isBrasileirao = item.tipo === "brasileirao";
         const isCopa = item.tipo === "copa";
@@ -1414,7 +1664,8 @@ function cobelCarrosselRenderLista() {
 
 function cobelCarrosselMudarTipo(index, novoTipo) {
     cobelLerListasDaMemoriaHTML();
-    const item = destaques[index];
+    const listaAtual = cobelObterListaCarrosselAdmin();
+    const item = listaAtual[index];
     
     // Reseta propriedades
     delete item.titulo;
@@ -1446,37 +1697,38 @@ function cobelCarrosselMudarTipo(index, novoTipo) {
 
 function cobelCarrosselAdicionarTexto() {
     cobelLerListasDaMemoriaHTML();
-    destaques.push({ titulo: "Novo Slide", texto: "Insira seu texto informativo aqui...", tempo: 10000 });
+    cobelObterListaCarrosselAdmin().push({ titulo: "Novo Slide", texto: "Insira seu texto informativo aqui...", tempo: 10000 });
     cobelCarrosselRenderLista();
 }
 
 function cobelCarrosselAdicionarMidia() {
     cobelLerListasDaMemoriaHTML();
-    destaques.push({ url: "imagens/seu_arquivo.jpg", legenda: "Legenda da nova mídia", tempo: 10000 });
+    cobelObterListaCarrosselAdmin().push({ url: "imagens/seu_arquivo.jpg", legenda: "Legenda da nova mídia", tempo: 10000 });
     cobelCarrosselRenderLista();
 }
 
 function cobelCarrosselAtualizarUrl(index, valor) {
     cobelLerListasDaMemoriaHTML();
-    destaques[index].url = valor.trim();
+    cobelObterListaCarrosselAdmin()[index].url = valor.trim();
     cobelCarrosselRenderLista();
 }
 
 function cobelCarrosselExcluir(index) {
     cobelLerListasDaMemoriaHTML();
-    destaques.splice(index, 1);
+    cobelObterListaCarrosselAdmin().splice(index, 1);
     cobelCarrosselRenderLista();
 }
 
 function cobelCarrosselMover(index, direcao) {
     cobelLerListasDaMemoriaHTML();
+    const listaAtual = cobelObterListaCarrosselAdmin();
     const novoIndex = index + direcao;
-    if (novoIndex < 0 || novoIndex >= destaques.length) return;
+    if (novoIndex < 0 || novoIndex >= listaAtual.length) return;
     
     // Inverte os itens no array
-    const temp = destaques[index];
-    destaques[index] = destaques[novoIndex];
-    destaques[novoIndex] = temp;
+    const temp = listaAtual[index];
+    listaAtual[index] = listaAtual[novoIndex];
+    listaAtual[novoIndex] = temp;
     
     cobelCarrosselRenderLista();
 }
@@ -1513,12 +1765,14 @@ function cobelLerListasDaMemoriaHTML() {
         programacaoSemana = novaSemana;
     }
 
-    // 3. Lê Carrossel
+    // 3. Lê Carrossel ativo no Admin (1 ou 2)
+    const listaAtualCarrossel = cobelObterListaCarrosselAdmin();
     const carrosselCards = document.querySelectorAll('#carrossel-lista-cards .cobel-carrossel-card');
     const novosDestaques = [];
     carrosselCards.forEach(card => {
         const idx = parseInt(card.getAttribute('data-index'));
-        const itemOriginal = destaques[idx];
+        const itemOriginal = listaAtualCarrossel[idx];
+        if (!itemOriginal) return;
         const itemNovo = { ...itemOriginal };
 
         const inputTitulo = card.querySelector('.carrossel-item-titulo');
@@ -1591,8 +1845,8 @@ function cobelLerListasDaMemoriaHTML() {
 
         novosDestaques.push(itemNovo);
     });
-    if (carrosselCards.length > 0 || destaques.length === 0) {
-        destaques = novosDestaques;
+    if (carrosselCards.length > 0 || listaAtualCarrossel.length === 0) {
+        cobelDefinirListaCarrosselAdmin(novosDestaques);
     }
 }
 
@@ -1667,6 +1921,17 @@ async function cobelSalvarConfiguracaoCompleta() {
     CONFIG_GLOBAL.textos.subtituloVotacao = document.getElementById('cfg-subtituloVotacao').value.trim();
     CONFIG_GLOBAL.textos.textoVotacaoPCInstrucao = document.getElementById('cfg-textoVotacaoPCInstrucao').value.trim();
     CONFIG_GLOBAL.textos.rotuloVotacaoFilme = document.getElementById('cfg-rotuloVotacaoFilme').value.trim();
+    const elTitD2 = document.getElementById('cfg-tituloDestaques2');
+    if (elTitD2) CONFIG_GLOBAL.textos.tituloDestaques2 = elTitD2.value.trim() || "🌟 DESTAQUES EXTRAS";
+    if (!CONFIG_GLOBAL.galeria) CONFIG_GLOBAL.galeria = {};
+    const elGalTit = document.getElementById('cfg-galeriaTitulo');
+    if (elGalTit) CONFIG_GLOBAL.galeria.titulo = elGalTit.value.trim() || "📸 MOMENTOS P-53";
+    const elGalAlb = document.getElementById('cfg-galeriaAlbum');
+    if (elGalAlb) CONFIG_GLOBAL.galeria.albumGoogleFotos = elGalAlb.value.trim();
+    const elGalPas = document.getElementById('cfg-galeriaPasta');
+    if (elGalPas) CONFIG_GLOBAL.galeria.pastaLocal = elGalPas.value.trim() || "imagens/galeria";
+    const elGalVel = document.getElementById('cfg-galeriaSegundosPorFoto');
+    if (elGalVel) CONFIG_GLOBAL.galeria.segundosPorFoto = Math.max(3, parseInt(elGalVel.value.trim(), 10) || 12);
     CONFIG_GLOBAL.sistemas.intervaloCarrosselPadraoMs = parseInt(document.getElementById('cfg-intervaloCarrosselPadraoMs').value.trim()) || 10000;
     CONFIG_GLOBAL.seguranca.senhaAdmin = document.getElementById('cfg-senhaAdmin').value.trim();
 
@@ -1733,7 +1998,8 @@ async function cobelSalvarConfiguracaoCompleta() {
             CONFIG_GLOBAL,
             programacaoDia,
             programacaoSemana,
-            destaques
+            destaques,
+            destaques2
         };
         const configStr = JSON.stringify(configOutput, null, 2);
         // Codifica a string JSON em Base64 de forma segura contra acentos/UTF-8
@@ -1757,6 +2023,7 @@ async function cobelSalvarConfiguracaoCompleta() {
         inicializarTextosInterface();
         renderizarProgramacao();
         renderizarCarrossel();
+        renderizarCarrossel2();
         cobelPopulaFormularios(); // Re-popula para garantir índices corretos
 
         setTimeout(() => {
@@ -1836,9 +2103,9 @@ async function cobelCarrosselFazerUpload(inputElement) {
             // 1. Commita o arquivo de mídia
             await cobelGitCommitFile(owner, repo, branch, token, path, base64Content, `media: upload do arquivo ${safeName} via painel admin`);
 
-            // 2. Adiciona o slide na memória do carrossel
+            // 2. Adiciona o slide na memória do carrossel selecionado no Admin (1 ou 2)
             cobelLerListasDaMemoriaHTML();
-            destaques.push({
+            cobelObterListaCarrosselAdmin().push({
                 url: path,
                 legenda: `Novo Slide - ${safeName.split('.')[0]}`
             });
@@ -2064,6 +2331,7 @@ async function carregarConfiguracao() {
             if (config.programacaoDia) programacaoDia = config.programacaoDia;
             if (config.programacaoSemana) programacaoSemana = config.programacaoSemana;
             if (config.destaques) destaques = config.destaques;
+            if (config.destaques2) destaques2 = config.destaques2;
             console.log("Configurações dinâmicas carregadas com sucesso.");
         } else {
             console.warn("config.json não pôde ser carregado, usando fallbacks locais.");
@@ -3022,6 +3290,75 @@ function gerarHTMLSlideVoos() {
     `;
 }
 
+function gerarHTMLFaixaVoosWide() {
+    const dados = dadosVoosSitaer || {};
+    const voos = Array.isArray(dados.voos) ? dados.voos : [];
+    const ultimaAtualizacao = dados.ultima_atualizacao || "--/-- --:--";
+
+    let cardsHTML = '';
+    if (voos.length === 0) {
+        cardsHTML = `
+            <div class="voos-wide-vazio">
+                <span>🚁</span>
+                <span>Nenhum voo programado no momento para a P-53 no SITAP.</span>
+            </div>
+        `;
+    } else {
+        cardsHTML = voos.map(v => {
+            const cls = obterClasseStatusVoo(v.status);
+            const logoHTML = v.logo_empresa
+                ? `<img src="${v.logo_empresa}" alt="Cia" onerror="this.style.display='none';">`
+                : `<span style="font-size:1.2vw;">🚁</span>`;
+            const obsHTML = v.observacao
+                ? `<div class="voos-wide-obs" title="${v.observacao}">⚠️ ${v.observacao}</div>`
+                : '';
+            const aeroHTML = v.aeroporto
+                ? `<span class="voos-wide-aero">• ${v.aeroporto}</span>`
+                : '';
+            const dec = v.previsao_decolagem && v.previsao_decolagem !== '--:--' ? v.previsao_decolagem : '--:--';
+            const ret = v.previsao_retorno && v.previsao_retorno !== '--:--' ? v.previsao_retorno : '--:--';
+
+            return `
+                <div class="voos-wide-card ${cls}">
+                    <div class="voos-wide-cia">
+                        ${logoHTML}
+                        ${v.modelo ? `<span class="voos-wide-modelo">${v.modelo}</span>` : ''}
+                    </div>
+                    <div class="voos-wide-info">
+                        <div class="voos-wide-linha-topo">
+                            <span class="voos-wide-num">Voo ${v.numero_voo || '---'}</span>
+                            ${aeroHTML}
+                        </div>
+                        <div class="voos-wide-rota" title="${v.rota || 'P-53'}">${v.rota || 'P-53'}</div>
+                        ${obsHTML}
+                    </div>
+                    <div class="voos-wide-horarios">
+                        <span class="voos-wide-status-badge ${cls}">${v.status || 'Previsto'}</span>
+                        <div class="voos-wide-horas-par">
+                            <span><span class="voos-wide-hora-tag">DEC</span>${dec}</span>
+                            <span><span class="voos-wide-hora-tag">RET</span>${ret}</span>
+                        </div>
+                    </div>
+                </div>
+            `;
+        }).join('');
+    }
+
+    return `
+        <div class="voos-wide-brand">
+            <div class="voos-wide-brand-topo">
+                <img src="imagens/sitaer_logo.png" alt="SITAP" class="voos-wide-logo" onerror="this.style.display='none';">
+                <span class="voos-wide-titulo">PROGRAMAÇÃO VOO • P-53</span>
+            </div>
+            <span class="voos-wide-sub">SITAP Petrobras • ${voos.length} voo(s) • Atualiza a cada 5 min</span>
+            <span class="voos-wide-atualizacao">🔄 Última atualização: ${ultimaAtualizacao}</span>
+        </div>
+        <div class="voos-wide-lista">
+            ${cardsHTML}
+        </div>
+    `;
+}
+
 function atualizarSlideVoosNaTela() {
     const containers = document.querySelectorAll('.slide-voos-container');
     if (containers.length > 0) {
@@ -3029,6 +3366,11 @@ function atualizarSlideVoosNaTela() {
         containers.forEach(el => {
             el.innerHTML = html;
         });
+    }
+
+    const faixaWide = document.getElementById('voos-wide-conteudo');
+    if (faixaWide) {
+        faixaWide.innerHTML = gerarHTMLFaixaVoosWide();
     }
 }
 
@@ -3160,17 +3502,139 @@ async function buscarDadosVoos() {
     }
 }
 
+// =========================================================================
+// 📸 FAIXA DE FOTOS PASSANDO (GALERIA ALEATÓRIA — GOOGLE FOTOS / PASTA LOCAL)
+// =========================================================================
+
+let fotosGaleriaLista = [];
+let usandoPastaLocalManual = false;
+
+function embaralharArray(arr) {
+    const copia = [...arr];
+    for (let i = copia.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [copia[i], copia[j]] = [copia[j], copia[i]];
+    }
+    return copia;
+}
+
+function renderizarFaixaFotos(listaUrls, origemTexto = '') {
+    const track = document.getElementById('fotos-faixa-track');
+    const statusEl = document.getElementById('status-galeria-fotos');
+    if (!track) return;
+
+    const fotosValidas = (listaUrls || []).filter(Boolean);
+    if (fotosValidas.length === 0) {
+        track.innerHTML = `<div style="color:#94a3b8; font-size:0.85vw; padding: 0 1vw;">Nenhuma foto carregada. Adicione fotos no álbum ou clique em 📁 Pasta Local.</div>`;
+        if (statusEl) statusEl.textContent = "Sem fotos";
+        return;
+    }
+
+    const embaralhadas = embaralharArray(fotosValidas);
+    // Garante itens suficientes para preencher a TV 47" antes de duplicar para loop infinito suave
+    let baseLoop = [...embaralhadas];
+    while (baseLoop.length < 8) {
+        baseLoop = baseLoop.concat(embaralhadas);
+    }
+    // Duplica exatamente 2x para animação CSS contínua (0% -> -50%)
+    const listaDuplicada = [...baseLoop, ...baseLoop];
+
+    const segPorFoto = Math.max(3, Number(CONFIG_GLOBAL.galeria?.segundosPorFoto) || 12);
+    const duracaoSeg = Math.max(40, Math.round(baseLoop.length * segPorFoto));
+    track.style.setProperty('--fotos-duracao', `${duracaoSeg}s`);
+
+    track.innerHTML = listaDuplicada.map((url, idx) => `
+        <div class="foto-faixa-card">
+            <img src="${url}" alt="Foto COBEL P-53 ${idx + 1}" loading="lazy" referrerpolicy="no-referrer" onerror="this.parentElement.style.display='none';">
+        </div>
+    `).join('');
+
+    if (statusEl) {
+        statusEl.textContent = origemTexto
+            ? `${fotosValidas.length} fotos • ${origemTexto}`
+            : `${fotosValidas.length} fotos em modo aleatório`;
+    }
+}
+
+function carregarFotosDePastaLocal(inputEl) {
+    const files = Array.from(inputEl.files || []).filter(f => f.type && f.type.startsWith('image/'));
+    if (files.length === 0) return;
+
+    usandoPastaLocalManual = true;
+    const urls = files.map(f => URL.createObjectURL(f));
+    const nomePasta = files[0].webkitRelativePath ? files[0].webkitRelativePath.split('/')[0] : 'Pasta Local';
+    renderizarFaixaFotos(urls, `📁 ${nomePasta}`);
+    console.log(`Galeria atualizada com ${urls.length} foto(s) da pasta local "${nomePasta}".`);
+}
+
+async function buscarFotosGaleria() {
+    if (usandoPastaLocalManual) return;
+
+    const owner = CONFIG_GLOBAL.github?.owner || 'cobelp53';
+    const repo = CONFIG_GLOBAL.github?.repo || 'dashboard';
+    const branch = CONFIG_GLOBAL.github?.branch || 'main';
+    const ts = Date.now();
+
+    const promLocal = fetch(`./fotos_galeria.json?v=${ts}`, { cache: 'no-store' })
+        .then(r => r.ok ? r.json() : null)
+        .catch(() => null);
+    const promRaw = fetch(`https://raw.githubusercontent.com/${owner}/${repo}/${branch}/fotos_galeria.json?v=${ts}`, { cache: 'no-store' })
+        .then(r => r.ok ? r.json() : null)
+        .catch(() => null);
+
+    const [localData, rawData] = await Promise.all([promLocal, promRaw]);
+    const candidatos = [localData, rawData].filter(d => d && Array.isArray(d.fotos) && d.fotos.length > 0);
+
+    if (candidatos.length > 0) {
+        candidatos.sort((a, b) => parsearDataHoraAtualizacaoBR(b.ultima_atualizacao) - parsearDataHoraAtualizacaoBR(a.ultima_atualizacao));
+        const escolhido = candidatos[0];
+        fotosGaleriaLista = escolhido.fotos;
+        localStorage.setItem('cobel_fotos_galeria', JSON.stringify(escolhido));
+        renderizarFaixaFotos(fotosGaleriaLista, escolhido.ultima_atualizacao ? `🔄 ${escolhido.ultima_atualizacao}` : 'Álbum COBEL');
+        console.log(`Galeria sincronizada via GET (${fotosGaleriaLista.length} fotos).`);
+        return;
+    }
+
+    // Fallback: cache localStorage ou imagens já existentes da pasta imagens/
+    const cached = localStorage.getItem('cobel_fotos_galeria');
+    if (cached) {
+        try {
+            const parsed = JSON.parse(cached);
+            if (parsed && Array.isArray(parsed.fotos) && parsed.fotos.length > 0) {
+                fotosGaleriaLista = parsed.fotos;
+                renderizarFaixaFotos(fotosGaleriaLista, 'Cache local');
+                return;
+            }
+        } catch (e) {}
+    }
+
+    const fallbackLocal = [
+        "imagens/helipontoaerea.jpg",
+        "imagens/plataformadefrentedia.jpg",
+        "imagens/paltaformanoite1.jpeg",
+        "imagens/salajogos6.jpg",
+        "imagens/quadra.JPG",
+        "imagens/pipoqueiramontagem.JPG",
+        "imagens/buzinadeproa.jpg"
+    ];
+    renderizarFaixaFotos(fallbackLocal, 'Acervo P-53');
+}
+
 document.addEventListener('DOMContentLoaded', async () => {
     // 0. Carrega a configuração dinâmica externa
     await carregarConfiguracao();
 
-    // Busca dados de Voos SITAER (P-53) exclusivamente via GET (a cada 3 minutos)
+    // Busca dados de Voos SITAP (P-53) exclusivamente via GET (a cada 2 minutos para refletir o ciclo de 5 min do robô na nuvem)
     await buscarDadosVoos();
-    setInterval(buscarDadosVoos, 180000);
+    setInterval(buscarDadosVoos, 120000);
 
     // Busca dados do Brasileirão Série A ao vivo via GET (a cada 5 minutos)
     await buscarDadosBrasileirao();
     setInterval(buscarDadosBrasileirao, 300000);
+
+    // Busca fotos da Galeria (Álbum Google Fotos / Pasta) exclusivamente via GET (a cada 10 minutos)
+    await buscarFotosGaleria();
+    setInterval(buscarFotosGaleria, 600000);
 
     // Busca dados da Copa do Mundo 2026
     await buscarDadosCopa();
@@ -3190,6 +3654,8 @@ document.addEventListener('DOMContentLoaded', async () => {
     // 4. Renderização dinâmica de layouts
     renderizarProgramacao();
     renderizarCarrossel();
+    renderizarCarrossel2();
+    atualizarSlideVoosNaTela();
     gerarQRCodes();
 
     // 5. Adaptabilidade Responsiva
@@ -3200,8 +3666,9 @@ document.addEventListener('DOMContentLoaded', async () => {
     carregarGraficoVotacao();
     setInterval(carregarGraficoVotacao, CONFIG_GLOBAL.votacao.frequenciaAtualizacaoMs);
 
-    // 7. loops de execução de Destaques e Destaque temporal da agenda
+    // 7. loops de execução de Destaques (Carrossel 1 e Carrossel 2) e Destaque temporal da agenda
     iniciarCarrossel();
+    iniciarCarrossel2();
     setInterval(destacarEventoAtual, CONFIG_GLOBAL.sistemas.frequenciaDestaqueProgramacaoMs);
     
     // Loop de verificação dos banners agendados do carrossel (a cada 30 segundos)
