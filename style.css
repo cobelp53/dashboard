@@ -72,7 +72,7 @@ body {
     grid-template-areas:
         "programacao destaque1 destaque2 destaque2"
         "voos        voos      voos      votacao"
-        "fotos       fotos     fotos     votacao";
+        "fotos       fotos     filmes    votacao";
     gap: var(--gap);
     overflow: hidden;
 }
@@ -95,6 +95,10 @@ body {
 
 .col-fotos-faixa {
     grid-area: fotos;
+}
+
+.col-filmes-faixa {
+    grid-area: filmes;
 }
 
 .col-votacao {
@@ -3819,6 +3823,143 @@ section h2 {
     display: block;
 }
 
+/* ==========================================================================
+   🎬 VITRINE CARROSSEL — FILMES EM VOTAÇÃO (CINE PIPOCA P-53)
+   ========================================================================== */
+.col-filmes-faixa {
+    padding: 0.35vw 0.5vw !important;
+    background: linear-gradient(180deg, #1b0d14 0%, #2d0f1e 55%, #120810 100%) !important;
+    border-top: 2px solid var(--petro-amarelo);
+    display: flex;
+    flex-direction: column;
+    gap: 0.28vw;
+    overflow: hidden;
+}
+
+.filmes-faixa-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-shrink: 0;
+    padding: 0 0.15vw;
+}
+
+.filmes-faixa-titulo {
+    font-size: 0.72vw;
+    font-weight: 800;
+    color: var(--petro-amarelo);
+    letter-spacing: 0.04vw;
+    text-transform: uppercase;
+    white-space: nowrap;
+}
+
+.filmes-faixa-status {
+    font-size: 0.56vw;
+    color: #fca5a5;
+    font-weight: 700;
+    white-space: nowrap;
+}
+
+.filmes-faixa-viewport {
+    flex: 1;
+    min-height: 0;
+    width: 100%;
+    overflow: hidden;
+    position: relative;
+    display: flex;
+    align-items: center;
+    mask-image: linear-gradient(90deg, transparent 0%, #000 3%, #000 97%, transparent 100%);
+    -webkit-mask-image: linear-gradient(90deg, transparent 0%, #000 3%, #000 97%, transparent 100%);
+}
+
+.filmes-faixa-track {
+    display: flex;
+    align-items: center;
+    gap: 0.55vw;
+    height: 100%;
+    width: max-content;
+    animation: cobel-fotos-marquee var(--filmes-duracao, 48s) linear infinite;
+}
+
+.filmes-faixa-viewport:hover .filmes-faixa-track {
+    animation-play-state: paused;
+}
+
+.filme-poster-card {
+    position: relative;
+    height: 100%;
+    aspect-ratio: 2 / 3;
+    border-radius: 0.48vw;
+    overflow: hidden;
+    background: #090408;
+    border: 1.5px solid rgba(253, 185, 19, 0.45);
+    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.55);
+    flex-shrink: 0;
+    transition: transform 0.25s ease, border-color 0.25s ease;
+}
+
+.filme-poster-card:hover {
+    transform: scale(1.03);
+    border-color: var(--petro-amarelo);
+}
+
+.filme-poster-card img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    display: block;
+}
+
+.filme-poster-fallback {
+    width: 100%;
+    height: 100%;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    text-align: center;
+    padding: 0.4vw;
+    background: linear-gradient(135deg, #4a0f25, #1e1b4b);
+    color: #f8fafc;
+    font-size: 0.62vw;
+    font-weight: 800;
+    gap: 0.25vw;
+}
+
+.filme-poster-badge {
+    position: absolute;
+    top: 0.22vw;
+    left: 0.22vw;
+    background: rgba(253, 185, 19, 0.95);
+    color: #0f172a;
+    font-size: 0.52vw;
+    font-weight: 900;
+    padding: 0.08vw 0.3vw;
+    border-radius: 0.25vw;
+    box-shadow: 0 2px 5px rgba(0, 0, 0, 0.5);
+    z-index: 3;
+}
+
+.filme-poster-legenda {
+    position: absolute;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    background: linear-gradient(180deg, transparent 0%, rgba(0, 0, 0, 0.88) 38%, rgba(0, 0, 0, 0.96) 100%);
+    color: #ffffff;
+    font-size: 0.52vw;
+    font-weight: 700;
+    padding: 0.65vw 0.25vw 0.2vw;
+    text-align: center;
+    line-height: 1.15;
+    display: -webkit-box;
+    -webkit-line-clamp: 2;
+    -webkit-box-orient: vertical;
+    white-space: normal;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
 /* Seletor Carrossel 1 / Carrossel 2 no Admin */
 .cobel-seletor-carrossel {
     display: flex;
@@ -3891,13 +4032,14 @@ section h2 {
         grid-template-rows: none !important;
     }
 
-    /* No mobile, garante a ordem intuitiva com Fotos Passando bem lá embaixo depois da Votação */
+    /* No mobile, garante a ordem intuitiva com Filmes perto da Votação e Fotos bem lá embaixo */
     .col-programacao { order: 1; }
     .col-destaques:not(.col-destaques-2) { order: 2; }
     .col-destaques-2 { order: 3; }
     .col-voos-wide { order: 4; }
-    .col-votacao { order: 5; }
-    .col-fotos-faixa { order: 6; }
+    .col-filmes-faixa { order: 5; }
+    .col-votacao { order: 6; }
+    .col-fotos-faixa { order: 7; }
 
     .col-programacao .prog-bloco {
         padding: 6px;
@@ -4076,5 +4218,253 @@ section h2 {
 
     .btn-abrir-galeria-mobile:active {
         transform: scale(0.97);
+    }
+
+    .col-filmes-faixa {
+        padding: 12px !important;
+        gap: 10px;
+    }
+
+    .filmes-faixa-titulo {
+        font-size: 0.95rem;
+    }
+
+    .filmes-faixa-status {
+        font-size: 0.75rem;
+    }
+
+    .filmes-faixa-viewport {
+        height: 185px;
+        overflow-x: auto !important;
+        overflow-y: hidden !important;
+        -webkit-overflow-scrolling: touch;
+        scrollbar-width: none;
+        mask-image: none;
+        -webkit-mask-image: none;
+        touch-action: pan-x;
+    }
+
+    .filmes-faixa-viewport::-webkit-scrollbar {
+        display: none;
+    }
+
+    .filmes-faixa-track {
+        gap: 10px;
+        animation: none !important;
+        padding: 0 4px;
+    }
+
+    .filme-poster-card {
+        height: 178px;
+        width: 118px;
+        aspect-ratio: auto;
+        border-radius: 8px;
+    }
+
+    .filme-poster-badge {
+        top: 5px;
+        left: 5px;
+        font-size: 0.68rem;
+        padding: 2px 6px;
+        border-radius: 4px;
+    }
+
+    .filme-poster-legenda {
+        font-size: 0.72rem;
+        padding: 16px 5px 5px;
+    }
+}
+
+/* ==========================================================================
+   🌌 TEMA OFFSHORE DARK PREMIUM (PETROBRAS / COBEL P-53)
+   ========================================================================== */
+html,
+body {
+    background-color: #04131d !important;
+    background-image:
+        radial-gradient(rgba(255, 255, 255, 0.04) 1px, transparent 1px),
+        linear-gradient(135deg, #04131d 0%, #07222b 48%, #06281c 100%) !important;
+    background-size: 14px 14px, 100% 100% !important;
+    color: #f1f5f9;
+}
+
+/* Cabeçalho Dark Glass */
+.topo {
+    background: linear-gradient(90deg, #0b1e33 0%, #0d2b3e 50%, #0a2a24 100%) !important;
+    border: 1px solid rgba(255, 255, 255, 0.12);
+    border-left: 0.32vw solid var(--petro-amarelo) !important;
+    box-shadow: 0 4px 18px rgba(0, 0, 0, 0.4) !important;
+}
+
+.topo .logo-area {
+    display: inline-flex;
+    align-items: center;
+    background: rgba(255, 255, 255, 0.94);
+    padding: 0.2vw 0.75vw;
+    border-radius: 0.65vw;
+    width: fit-content;
+    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.25);
+}
+
+.centro-titulo h1 {
+    color: #ffffff !important;
+    text-shadow: 0 2px 8px rgba(0, 0, 0, 0.45);
+}
+
+.centro-titulo h2 {
+    color: var(--petro-amarelo) !important;
+    letter-spacing: 0.06vw;
+}
+
+.previsao-container {
+    background: rgba(255, 255, 255, 0.06) !important;
+    border: 1px solid rgba(255, 255, 255, 0.12) !important;
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.06);
+}
+
+.item-clima .dia-nome {
+    color: #93c5fd !important;
+}
+
+.item-clima .temps {
+    color: #ffffff !important;
+}
+
+.item-clima .temps span {
+    color: #94a3b8 !important;
+}
+
+.item-clima .vento {
+    color: #cbd5e1 !important;
+}
+
+/* Seções principais (Programação, Destaques, Notícias, QR/Votação) */
+section.col-programacao,
+section.col-destaques,
+section.col-votacao {
+    background: linear-gradient(180deg, rgba(15, 29, 48, 0.94) 0%, rgba(10, 22, 36, 0.97) 100%) !important;
+    border: 1px solid rgba(255, 255, 255, 0.11);
+    box-shadow: 0 6px 20px rgba(0, 0, 0, 0.35) !important;
+    color: #f1f5f9;
+}
+
+section.col-programacao h2,
+section.col-destaques h2,
+section.col-votacao h2 {
+    color: var(--petro-amarelo) !important;
+    border-bottom: 1px solid rgba(255, 255, 255, 0.12) !important;
+    letter-spacing: 0.04vw;
+}
+
+/* Programação de Bordo Dark */
+.col-programacao .prog-bloco {
+    background: rgba(255, 255, 255, 0.04) !important;
+    border-left-color: #38bdf8 !important;
+    border-top: 1px solid rgba(255, 255, 255, 0.06);
+    border-right: 1px solid rgba(255, 255, 255, 0.06);
+    border-bottom: 1px solid rgba(255, 255, 255, 0.06);
+}
+
+.col-programacao .prog-bloco.semana {
+    border-left-color: #22c55e !important;
+}
+
+.col-programacao .prog-bloco h3 {
+    color: #93c5fd !important;
+    border-bottom-color: rgba(255, 255, 255, 0.08) !important;
+}
+
+.col-programacao .prog-bloco.semana h3 {
+    color: #86efac !important;
+}
+
+.col-programacao .lista-programacao li {
+    background: rgba(15, 23, 42, 0.55) !important;
+    color: #e2e8f0 !important;
+    border-left-color: rgba(148, 163, 184, 0.35) !important;
+}
+
+.col-programacao .lista-programacao li.destaque {
+    background: rgba(253, 185, 19, 0.18) !important;
+    border-left-color: var(--petro-amarelo) !important;
+    color: #fef08a !important;
+    box-shadow: inset 0 0 0 1px rgba(253, 185, 19, 0.35);
+}
+
+/* Carrosséis Dark */
+.col-destaques .legenda {
+    background: rgba(15, 23, 42, 0.78) !important;
+    color: #f8fafc !important;
+    border-top: 1px solid rgba(255, 255, 255, 0.08);
+}
+
+.col-destaques .carrossel-dot {
+    background: rgba(255, 255, 255, 0.28) !important;
+}
+
+.col-destaques .carrossel-dot:hover {
+    background: rgba(255, 255, 255, 0.6) !important;
+}
+
+.col-destaques .carrossel-dot.ativa {
+    background: var(--petro-amarelo) !important;
+    box-shadow: 0 0 8px rgba(253, 185, 19, 0.6) !important;
+}
+
+/* QR Code & Gráfico Dark */
+.col-votacao .qr-bloco {
+    border-bottom-color: rgba(255, 255, 255, 0.12) !important;
+}
+
+.col-votacao .qr-bloco h3,
+.col-votacao .grafico-bloco h3 {
+    color: #e2e8f0 !important;
+}
+
+.col-votacao .qr-container img {
+    background: #ffffff;
+    padding: 4px;
+    box-shadow: 0 4px 14px rgba(0, 0, 0, 0.45) !important;
+}
+
+.col-votacao .legenda-item {
+    color: #f1f5f9 !important;
+}
+
+.col-votacao .grafico-loading {
+    color: #94a3b8 !important;
+}
+
+/* Rodapé Ticker Dark */
+.ticker-container {
+    background: linear-gradient(90deg, #071929 0%, #0a2538 100%) !important;
+    color: #e2e8f0 !important;
+    border: 1px solid rgba(255, 255, 255, 0.11);
+    box-shadow: 0 -2px 12px rgba(0, 0, 0, 0.3);
+}
+
+.ticker-hora {
+    background: rgba(253, 185, 19, 0.14) !important;
+    color: var(--petro-amarelo) !important;
+    border-left: 1px solid rgba(253, 185, 19, 0.35);
+}
+
+/* Ajustes Mobile para o tema Dark */
+@media (max-width: 768px) {
+    .col-votacao .qr-bloco,
+    .col-votacao .grafico-bloco {
+        background: transparent !important;
+        border-color: rgba(255, 255, 255, 0.12) !important;
+    }
+
+    .btn-voltar-interacao-mobile {
+        background: rgba(253, 185, 19, 0.18);
+        color: var(--petro-amarelo);
+        border: 1px solid rgba(253, 185, 19, 0.45);
+    }
+
+    #link-votacao {
+        background-color: var(--petro-amarelo) !important;
+        color: #0f172a !important;
     }
 }

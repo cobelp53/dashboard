@@ -4,6 +4,7 @@
 __pycache__/
 *.pyc
 
-# Arquivos pessoais fora do escopo do dashboard
+# Arquivos pessoais e regras locais fora do escopo público do dashboard
 Guia_Instalacao_Haval_H6.pdf
 Planner_Financeiro_App.html
+AGENTS.md
