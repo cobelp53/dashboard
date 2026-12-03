@@ -3353,16 +3353,18 @@ function gerarHTMLFaixaVoosWide() {
         }).join('');
     }
 
+    const classeQtd = voos.length >= 3 ? ' voos-wide-lista-compacta' : '';
+
     return `
         <div class="voos-wide-brand">
             <div class="voos-wide-brand-topo">
                 <img src="imagens/sitaer_logo.png" alt="SITAP" class="voos-wide-logo" onerror="this.style.display='none';">
-                <span class="voos-wide-titulo">PROGRAMAÇÃO VOO • P-53</span>
+                <span class="voos-wide-titulo">PROGRAMAÇÃO<br>VOOS • P-53</span>
             </div>
-            <span class="voos-wide-sub">SITAP Petrobras • ${voos.length} voo(s) • Atualiza a cada 5 min</span>
-            <span class="voos-wide-atualizacao">🔄 Última atualização: ${ultimaAtualizacao}</span>
+            <span class="voos-wide-sub">SITAP • ${voos.length} voo(s)</span>
+            <span class="voos-wide-atualizacao" title="Última atualização: ${ultimaAtualizacao}">🔄 ${ultimaAtualizacao}</span>
         </div>
-        <div class="voos-wide-lista">
+        <div class="voos-wide-lista${classeQtd}">
             ${cardsHTML}
         </div>
     `;

@@ -3449,17 +3449,17 @@ section h2 {
    🚁 FAIXA ESTREITA E WIDE — PROGRAMAÇÃO DE VOOS (SITAP P-53)
    ========================================================================== */
 .col-voos-wide {
-    padding: 0.35vw 0.65vw !important;
+    padding: 0.3vw 0.55vw !important;
     background: linear-gradient(90deg, #003b6f 0%, #004B87 45%, #0b3c5d 100%) !important;
     color: #ffffff;
-    border-left: 0.35vw solid var(--petro-amarelo);
+    border-left: 0.32vw solid var(--petro-amarelo);
     justify-content: center;
 }
 
 .voos-wide-conteudo {
     display: flex;
     align-items: center;
-    gap: 0.75vw;
+    gap: 0.55vw;
     width: 100%;
     height: 100%;
     min-height: 0;
@@ -3470,43 +3470,46 @@ section h2 {
     flex-direction: column;
     justify-content: center;
     flex-shrink: 0;
-    padding-right: 0.8vw;
+    padding-right: 0.55vw;
     border-right: 1px solid rgba(255, 255, 255, 0.22);
-    min-width: 10.5vw;
+    min-width: 7.4vw;
+    max-width: 8.8vw;
 }
 
 .voos-wide-brand-topo {
     display: flex;
     align-items: center;
-    gap: 0.4vw;
+    gap: 0.32vw;
 }
 
 .voos-wide-logo {
-    height: 1.55vw;
+    height: 1.3vw;
     width: auto;
     object-fit: contain;
+    flex-shrink: 0;
 }
 
 .voos-wide-titulo {
-    font-size: 0.82vw;
+    font-size: 0.66vw;
     font-weight: 800;
     color: var(--petro-amarelo);
-    letter-spacing: 0.04vw;
-    line-height: 1.1;
+    letter-spacing: 0.02vw;
+    line-height: 1.05;
 }
 
 .voos-wide-sub {
-    font-size: 0.58vw;
+    font-size: 0.52vw;
     color: #cbd5e1;
-    margin-top: 0.15vw;
+    margin-top: 0.14vw;
     white-space: nowrap;
 }
 
 .voos-wide-atualizacao {
-    font-size: 0.56vw;
+    font-size: 0.5vw;
     color: #93c5fd;
     font-weight: 700;
-    margin-top: 0.12vw;
+    margin-top: 0.08vw;
+    white-space: nowrap;
 }
 
 .voos-wide-lista {
@@ -3515,7 +3518,7 @@ section h2 {
     height: 100%;
     display: flex;
     align-items: center;
-    gap: 0.65vw;
+    gap: 0.45vw;
     overflow-x: auto;
     scrollbar-width: thin;
 }
@@ -3530,20 +3533,28 @@ section h2 {
 }
 
 .voos-wide-card {
-    flex: 1 1 22vw;
-    min-width: 21vw;
+    flex: 1 1 17vw;
+    min-width: 16.5vw;
     max-width: 34vw;
     height: 100%;
     background: rgba(255, 255, 255, 0.96);
     color: #0f172a;
-    border-radius: 0.6vw;
-    padding: 0.35vw 0.7vw;
+    border-radius: 0.55vw;
+    padding: 0.28vw 0.5vw;
     display: flex;
     align-items: center;
     justify-content: space-between;
-    gap: 0.65vw;
-    border-left: 0.3vw solid var(--petro-verde);
+    gap: 0.45vw;
+    border-left: 0.28vw solid var(--petro-verde);
     box-shadow: 0 2px 6px rgba(0, 0, 0, 0.18);
+    overflow: hidden;
+}
+
+.voos-wide-lista-compacta .voos-wide-card {
+    flex: 1 1 0;
+    min-width: 15.5vw;
+    padding: 0.24vw 0.45vw;
+    gap: 0.38vw;
 }
 
 .voos-wide-card.status-em-voo {
@@ -3567,24 +3578,24 @@ section h2 {
     flex-direction: column;
     align-items: center;
     justify-content: center;
-    gap: 0.15vw;
+    gap: 0.1vw;
     flex-shrink: 0;
-    min-width: 3.4vw;
+    min-width: 2.6vw;
 }
 
 .voos-wide-cia img {
-    height: 1.45vw;
-    max-width: 4vw;
+    height: 1.2vw;
+    max-width: 3.2vw;
     object-fit: contain;
 }
 
 .voos-wide-modelo {
-    font-size: 0.56vw;
+    font-size: 0.5vw;
     font-weight: 800;
     background: #e2e8f0;
     color: #1e293b;
-    padding: 0.08vw 0.35vw;
-    border-radius: 0.25vw;
+    padding: 0.06vw 0.28vw;
+    border-radius: 0.22vw;
     white-space: nowrap;
 }
 
@@ -3594,25 +3605,26 @@ section h2 {
     display: flex;
     flex-direction: column;
     justify-content: center;
-    gap: 0.12vw;
+    gap: 0.08vw;
 }
 
 .voos-wide-linha-topo {
     display: flex;
     align-items: center;
-    gap: 0.45vw;
+    gap: 0.3vw;
     flex-wrap: nowrap;
+    min-width: 0;
 }
 
 .voos-wide-num {
-    font-size: 0.78vw;
+    font-size: 0.68vw;
     font-weight: 800;
     color: var(--petro-azul);
     white-space: nowrap;
 }
 
 .voos-wide-aero {
-    font-size: 0.62vw;
+    font-size: 0.54vw;
     font-weight: 700;
     color: #475569;
     white-space: nowrap;
@@ -3621,7 +3633,7 @@ section h2 {
 }
 
 .voos-wide-rota {
-    font-size: 0.66vw;
+    font-size: 0.58vw;
     font-weight: 700;
     color: #0f172a;
     white-space: nowrap;
@@ -3630,7 +3642,7 @@ section h2 {
 }
 
 .voos-wide-obs {
-    font-size: 0.55vw;
+    font-size: 0.49vw;
     color: #b45309;
     font-weight: 600;
     white-space: nowrap;
@@ -3643,35 +3655,35 @@ section h2 {
     flex-direction: column;
     align-items: flex-end;
     justify-content: center;
-    gap: 0.18vw;
+    gap: 0.14vw;
     flex-shrink: 0;
 }
 
 .voos-wide-horas-par {
     display: flex;
     align-items: center;
-    gap: 0.45vw;
-    font-size: 0.68vw;
+    gap: 0.35vw;
+    font-size: 0.62vw;
     font-weight: 800;
     color: #0f172a;
     white-space: nowrap;
 }
 
 .voos-wide-hora-tag {
-    font-size: 0.52vw;
+    font-size: 0.46vw;
     color: #64748b;
     font-weight: 700;
     text-transform: uppercase;
-    margin-right: 0.15vw;
+    margin-right: 0.12vw;
 }
 
 .voos-wide-status-badge {
-    font-size: 0.62vw;
+    font-size: 0.52vw;
     font-weight: 800;
-    padding: 0.14vw 0.5vw;
+    padding: 0.1vw 0.38vw;
     border-radius: 999px;
     text-transform: uppercase;
-    letter-spacing: 0.03vw;
+    letter-spacing: 0.02vw;
     white-space: nowrap;
     background: #dbeafe;
     color: #1d4ed8;
@@ -4068,6 +4080,7 @@ section h2 {
         padding-right: 0;
         padding-bottom: 8px;
         min-width: unset;
+        max-width: none;
     }
 
     .voos-wide-logo {
@@ -4090,7 +4103,9 @@ section h2 {
         overflow-x: visible;
     }
 
-    .voos-wide-card {
+    .voos-wide-card,
+    .voos-wide-lista-compacta .voos-wide-card {
+        flex: none;
         min-width: 100%;
         max-width: 100%;
         padding: 10px;
