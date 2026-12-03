@@ -144,7 +144,7 @@
     },
     {
       "tempo": 3000,
-      "visivel": true,
+      "visivel": false,
       "url": "imagens/banner cinema.jpg",
       "legenda": ""
     },
