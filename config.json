@@ -144,9 +144,17 @@
     },
     {
       "tempo": 3000,
-      "visivel": false,
+      "visivel": true,
       "url": "imagens/banner cinema.jpg",
-      "legenda": ""
+      "legenda": "",
+      "diasSemana": [
+        "Dom",
+        "Seg",
+        "Ter",
+        "Qua",
+        "Sex",
+        "Sab"
+      ]
     },
     {
       "tipo": "copa",
@@ -180,15 +188,6 @@
       "visivel": false,
       "url": "imagens/lagoaazul.mov",
       "legenda": "Já ouviram falar da Lagoa Azul aqui da P-53??"
-    },
-    {
-      "tempo": 5000,
-      "visivel": true,
-      "diasSemana": [
-        "Qui"
-      ],
-      "url": "imagens/jaescolheuofilmedehoje.GIF",
-      "legenda": ""
     }
   ],
   "destaques2": [
