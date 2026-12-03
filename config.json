@@ -180,6 +180,15 @@
       "visivel": false,
       "url": "imagens/lagoaazul.mov",
       "legenda": "Já ouviram falar da Lagoa Azul aqui da P-53??"
+    },
+    {
+      "tempo": 5000,
+      "visivel": true,
+      "url": "imagens/jaescolheuofilmedehoje.gif",
+      "legenda": "",
+      "diasSemana": [
+        "Qui"
+      ]
     }
   ],
   "destaques2": [
