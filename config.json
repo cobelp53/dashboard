@@ -137,12 +137,6 @@
       "legenda": "Plataforma P53 - Produção atual: 47.606 bbl/dia e 876 mil m3 de gás/dia"
     },
     {
-      "tipo": "brasileirao",
-      "tempo": 15000,
-      "visivel": true,
-      "dataFim": "2026-12-03 10:00"
-    },
-    {
       "tempo": 3000,
       "visivel": true,
       "diasSemana": [
@@ -155,11 +149,6 @@
       ],
       "url": "imagens/banner cinema.jpg",
       "legenda": ""
-    },
-    {
-      "tipo": "copa",
-      "tempo": 14000,
-      "visivel": false
     },
     {
       "tempo": 4000,
@@ -186,6 +175,11 @@
     },
     {
       "visivel": false,
+      "diasSemana": [
+        "Seg",
+        "Qua",
+        "Sex"
+      ],
       "url": "imagens/lagoaazul.mov",
       "legenda": "Já ouviram falar da Lagoa Azul aqui da P-53??"
     },
