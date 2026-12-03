@@ -184,11 +184,11 @@
     {
       "tempo": 5000,
       "visivel": true,
-      "url": "imagens/jaescolheuofilmedehoje.gif",
-      "legenda": "",
       "diasSemana": [
         "Qui"
-      ]
+      ],
+      "url": "imagens/jaescolheuofilmedehoje.GIF",
+      "legenda": ""
     }
   ],
   "destaques2": [
