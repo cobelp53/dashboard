@@ -150,7 +150,6 @@
         "Seg",
         "Ter",
         "Qua",
-        "Qui",
         "Sex",
         "Sab"
       ],
@@ -196,7 +195,7 @@
       "diasSemana": [
         "Qui"
       ],
-      "url": "imagens/javotounofilmehoje.GIF",
+      "url": "imagens/javotouhoje.GIF",
       "legenda": "Legenda da nova mídia"
     }
   ],
