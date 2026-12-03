@@ -202,15 +202,21 @@
   "destaques2": [
     {
       "tempo": 6000,
-      "visivel": true,
+      "visivel": false,
       "url": "imagens/salajogos6.jpg",
       "legenda": "A Sala de Jogos está ficando cada dia melhor."
     },
     {
       "tempo": 4000,
-      "visivel": true,
+      "visivel": false,
       "url": "imagens/plataformadefrentedia.jpg",
       "legenda": "Plataforma P53 - Produção atual: 45.975 bbl/dia e 1012 mil m3 de gás/dia"
+    },
+    {
+      "tempo": 10000,
+      "visivel": true,
+      "url": "imagens/homenagem.jpg",
+      "legenda": ""
     }
   ]
 }
