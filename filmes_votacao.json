@@ -1,7 +1,7 @@
 {
-  "ultima_atualizacao": "03/12/2026 11:36",
+  "ultima_atualizacao": "03/12/2026 19:12",
   "url_form": "https://docs.google.com/forms/d/e/1FAIpQLScHi3wYt85jdh1P2hJXNlt2h2hB6KRbWYrl1PLE49xektVPpA/viewform",
-  "total": 8,
+  "total": 11,
   "filmes": [
     {
       "id": 1,
@@ -40,20 +40,41 @@
     },
     {
       "id": 6,
+      "nome": "Predador Badlands",
+      "titulo_original": "Predator: Badlands",
+      "ano": 2025,
+      "poster": "https://m.media-amazon.com/images/M/MV5BNTdjZGUxMTItNjRkNS00N2VhLWE4MjMtMjVhODMwMGIxNjUwXkEyXkFqcGc@._V1_UX420_.jpg"
+    },
+    {
+      "id": 7,
+      "nome": "Obsessão",
+      "titulo_original": "Obsession",
+      "ano": 2025,
+      "poster": "https://m.media-amazon.com/images/M/MV5BYzc1NWUwMDgtNGZlMS00ZmYzLWIzMzktNmMxMmY1MTUzNWExXkEyXkFqcGc@._V1_UX420_.jpg"
+    },
+    {
+      "id": 8,
       "nome": "As Branquelas",
       "titulo_original": "White Chicks",
       "ano": 2004,
       "poster": "https://m.media-amazon.com/images/M/MV5BMTY3OTg2OTM3OV5BMl5BanBnXkFtZTYwNzY5OTA3._V1_UX420_.jpg"
     },
     {
-      "id": 7,
+      "id": 9,
+      "nome": "Blade o Caçador de Vampiros",
+      "titulo_original": "Blade",
+      "ano": 1998,
+      "poster": "https://m.media-amazon.com/images/M/MV5BNzAzMmY3OWMtNDgyMS00Y2U4LTlmM2UtY2YwMmM0MDI5ODJmXkEyXkFqcGc@._V1_UX420_.jpg"
+    },
+    {
+      "id": 10,
       "nome": "Mazze Runner I",
       "titulo_original": "The Maze Runner",
       "ano": 2014,
       "poster": "https://m.media-amazon.com/images/M/MV5BMjUyNTA3MTAyM15BMl5BanBnXkFtZTgwOTEyMTkyMjE@._V1_UX420_.jpg"
     },
     {
-      "id": 8,
+      "id": 11,
       "nome": "Top Gun Maverick",
       "titulo_original": "Top Gun: Maverick",
       "ano": 2022,
