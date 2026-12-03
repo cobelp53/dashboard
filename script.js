@@ -2337,10 +2337,10 @@ async function cobelLimparPlanilhaVotos() {
 
 
 // =========================================================================
-// 🔄 SISTEMA AUTO-ATUALIZADOR DE CÓDIGO E CONFIGURAÇÃO (SOMENTE GET/HEAD)
+// 🔄 SISTEMA AUTO-ATUALIZADOR DE CÓDIGO E CONFIGURAÇÃO (SOMENTE GET)
 // =========================================================================
 
-let currentVersionTag = '';
+const VERSAO_CODIGO_ATUAL = '3.6';
 let ultimaAssinaturaConfig = '';
 let verificadorAtualizacoesIniciado = false;
 
@@ -2350,33 +2350,40 @@ function painelAdminEstaAberto() {
     return window.getComputedStyle(telaAdmin).display !== 'none';
 }
 
+function podeRecarregarComSeguranca() {
+    try {
+        const ultimoReload = parseInt(sessionStorage.getItem('cobel_ultimo_reload_ts') || '0', 10);
+        if (ultimoReload && (Date.now() - ultimoReload) < 300000) {
+            // Trava anti-loop: nunca recarrega mais de uma vez a cada 5 minutos
+            return false;
+        }
+        sessionStorage.setItem('cobel_ultimo_reload_ts', String(Date.now()));
+    } catch (e) {}
+    return true;
+}
+
 /**
- * Consulta cabeçalhos ETag/Last-Modified de index.html e script.js para detectar deploys de código
+ * Verifica se houve uma nova versão de código publicada (comparando script.js?v=X.Y no index.html).
+ * Não usa ETag/Last-Modified para evitar falsos reloads por proxy corporativo ou commits automáticos do Actions.
  */
 async function verificarAtualizacoes() {
     if (painelAdminEstaAberto()) return;
 
     try {
-        const cb = Date.now();
-        const [respHtml, respJs] = await Promise.all([
-            fetch(`./index.html?_cb=${cb}`, { method: 'HEAD', cache: 'no-store' }),
-            fetch(`./script.js?_cb=${cb}`, { method: 'HEAD', cache: 'no-store' })
-        ]);
+        const resposta = await fetch(`./index.html?_cb=${Date.now()}`, { cache: 'no-store' });
+        if (!resposta.ok) return;
 
-        const vHtml = respHtml.ok ? (respHtml.headers.get('etag') || respHtml.headers.get('last-modified') || '') : '';
-        const vJs = respJs.ok ? (respJs.headers.get('etag') || respJs.headers.get('last-modified') || '') : '';
-        const versaoNoServidor = `${vHtml}|${vJs}`;
+        const html = await resposta.text();
+        const match = html.match(/script\.js\?v=([0-9.]+)/i);
+        if (!match || !match[1]) return;
 
-        if (vHtml || vJs) {
-            if (!currentVersionTag) {
-                currentVersionTag = versaoNoServidor;
-            } else if (currentVersionTag !== versaoNoServidor) {
-                console.log('Nova versão de código detectada no servidor! Reiniciando painel...');
-                window.location.reload();
-            }
+        const versaoNoServidor = match[1];
+        if (versaoNoServidor !== VERSAO_CODIGO_ATUAL && podeRecarregarComSeguranca()) {
+            console.log(`Nova versão de código detectada (${VERSAO_CODIGO_ATUAL} -> ${versaoNoServidor})! Reiniciando painel...`);
+            window.location.reload();
         }
     } catch (erro) {
-        console.warn('Não foi possível verificar atualizações de deploy:', erro.message);
+        console.warn('Não foi possível verificar atualizações de código:', erro.message);
     }
 }
 
@@ -2387,6 +2394,7 @@ async function buscarConfigJsonSemCache() {
     const resposta = await fetch(`./config.json?_cb=${Date.now()}`, { cache: 'no-store' });
     if (!resposta.ok) return null;
     const config = await resposta.json();
+    if (!config || typeof config !== 'object' || !config.CONFIG_GLOBAL) return null;
     return config;
 }
 
@@ -2401,7 +2409,7 @@ function aplicarConfiguracaoObjeto(config) {
 
 /**
  * Verifica periodicamente se o config.json foi alterado (via Painel Admin ou GitHub)
- * e atualiza banners, textos e programação automaticamente na tela da TV
+ * e atualiza banners, textos e programação automaticamente na tela da TV sem recarregar a página
  */
 async function verificarAtualizacaoConfig() {
     if (painelAdminEstaAberto()) return;
@@ -2453,13 +2461,13 @@ function iniciarVerificadorAtualizacoes() {
     if (verificadorAtualizacoesIniciado) return;
     verificadorAtualizacoesIniciado = true;
 
-    // 1. Checagem de mudanças de código (index.html / script.js)
-    const intervaloCodigoMs = CONFIG_GLOBAL.sistemas?.frequenciaChecagemCommitMs || 180000;
-    setTimeout(verificarAtualizacoes, 15000);
+    // 1. Checagem de mudanças de código (index.html -> script.js?v=...)
+    const intervaloCodigoMs = Math.max(CONFIG_GLOBAL.sistemas?.frequenciaChecagemCommitMs || 180000, 120000);
+    setTimeout(verificarAtualizacoes, 60000);
     setInterval(verificarAtualizacoes, intervaloCodigoMs);
 
     // 2. Checagem rápida de mudanças de conteúdo/banners (config.json) a cada 60 segundos
-    setTimeout(verificarAtualizacaoConfig, 30000);
+    setTimeout(verificarAtualizacaoConfig, 60000);
     setInterval(verificarAtualizacaoConfig, 60000);
 }
 
@@ -4014,69 +4022,59 @@ async function buscarFilmesVotacao() {
 }
 
 document.addEventListener('DOMContentLoaded', async () => {
-    // 0. Carrega a configuração dinâmica externa
+    // 0. Carrega a configuração dinâmica externa (rápido, mesmo host)
     await carregarConfiguracao();
 
-    // Busca dados de Voos SITAP (P-53) exclusivamente via GET (em tempo real via Google Apps Script a cada 5 minutos)
-    await buscarDadosVoos();
-    setInterval(buscarDadosVoos, 300000);
-
-    // Busca dados do Brasileirão Série A ao vivo via GET (a cada 5 minutos)
-    await buscarDadosBrasileirao();
-    setInterval(buscarDadosBrasileirao, 300000);
-
-    // Busca fotos da Galeria (Álbum Google Fotos / Pasta) exclusivamente via GET (a cada 10 minutos)
-    await buscarFotosGaleria();
-    setInterval(buscarFotosGaleria, 600000);
-
-    // Busca pôsteres dos filmes em votação (Cine Pipoca) exclusivamente via GET (a cada 10 minutos)
-    await buscarFilmesVotacao();
-    setInterval(buscarFilmesVotacao, 600000);
-
-    // Busca dados da Copa do Mundo 2026
-    await buscarDadosCopa();
-    setInterval(buscarDadosCopa, 900000); // Atualiza a cada 15 minutos
-
-    // 1. Inicializa todos os textos dinâmicos da interface
+    // 1. Renderiza IMEDIATAMENTE toda a interface, programação e carrosséis
+    // (não bloqueia a tela esperando APIs externas como Google Apps Script ou ESPN)
     inicializarTextosInterface();
-
-    // 2. Previsão do Tempo
-    buscarPrevisaoHorizontal();
-    setInterval(buscarPrevisaoHorizontal, CONFIG_GLOBAL.clima.frequenciaAtualizacaoMs);
-
-    // 3. Relógio digital do rodapé
     atualizarDataHora();
     setInterval(atualizarDataHora, CONFIG_GLOBAL.sistemas.frequenciaRelogioMs);
 
-    // 4. Renderização dinâmica de layouts
     renderizarProgramacao();
     renderizarCarrossel();
     renderizarCarrossel2();
     atualizarSlideVoosNaTela();
     gerarQRCodes();
 
-    // 5. Adaptabilidade Responsiva
     adaptarLinkVotacaoMobile();
     window.addEventListener('resize', adaptarLinkVotacaoMobile);
 
-    // 6. Integração da votação do cinema
-    carregarGraficoVotacao();
-    setInterval(carregarGraficoVotacao, CONFIG_GLOBAL.votacao.frequenciaAtualizacaoMs);
-
-    // 7. loops de execução de Destaques (Carrossel 1 e Carrossel 2) e Destaque temporal da agenda
     iniciarCarrossel();
     iniciarCarrossel2();
     setInterval(destacarEventoAtual, CONFIG_GLOBAL.sistemas.frequenciaDestaqueProgramacaoMs);
-    
+
     // Loop de verificação dos banners agendados do carrossel (a cada 30 segundos)
     setInterval(verificarDestaquesAgendados, 30000);
 
-    // 8. Inicia o verificador automático de código e config.json (sem depender de window.onload)
+    // 2. Carrega todos os dados externos em paralelo (sem travar a tela em branco)
+    buscarPrevisaoHorizontal();
+    setInterval(buscarPrevisaoHorizontal, CONFIG_GLOBAL.clima.frequenciaAtualizacaoMs);
+
+    carregarGraficoVotacao();
+    setInterval(carregarGraficoVotacao, CONFIG_GLOBAL.votacao.frequenciaAtualizacaoMs);
+
+    buscarDadosVoos();
+    setInterval(buscarDadosVoos, 300000);
+
+    buscarDadosBrasileirao();
+    setInterval(buscarDadosBrasileirao, 300000);
+
+    buscarFotosGaleria();
+    setInterval(buscarFotosGaleria, 600000);
+
+    buscarFilmesVotacao();
+    setInterval(buscarFilmesVotacao, 600000);
+
+    buscarDadosCopa();
+    setInterval(buscarDadosCopa, 900000);
+
+    // 3. Inicia o verificador automático de código (versão) e config.json (banners/textos)
     iniciarVerificadorAtualizacoes();
 
-    // 9. Reinicialização preventiva de 4 horas
+    // 4. Reinicialização preventiva de 4 horas
     setTimeout(() => {
-        if (!painelAdminEstaAberto()) {
+        if (!painelAdminEstaAberto() && podeRecarregarComSeguranca()) {
             window.location.reload();
         }
     }, CONFIG_GLOBAL.sistemas.frequenciaReloadCompletoMs);
