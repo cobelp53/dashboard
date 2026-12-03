@@ -420,6 +420,45 @@ function verificarDestaquesAgendados() {
 /**
  * Renderiza os slides (Imagens, Vídeos ou Caixa de Textos Informativos) na tela
  */
+let versaoMidiaCarrossel = Date.now();
+
+function montarUrlMidiaCarrossel(url, versao = versaoMidiaCarrossel) {
+    if (!url || typeof url !== 'string') return '';
+    if (/^(https?:|data:|blob:)/i.test(url)) return url;
+    const separador = url.includes('?') ? '&' : '?';
+    return `${url}${separador}_v=${versao}`;
+}
+
+function configurarRecuperacaoImagem(img, urlOriginal) {
+    img.dataset.urlOriginal = urlOriginal;
+    img.dataset.tentativas = '0';
+    img.dataset.falhou = 'false';
+
+    img.onload = () => {
+        img.dataset.falhou = 'false';
+        img.dataset.tentativas = '0';
+        img.style.visibility = '';
+    };
+
+    img.onerror = () => {
+        img.dataset.falhou = 'true';
+        img.style.visibility = 'hidden';
+        const tentativas = parseInt(img.dataset.tentativas || '0', 10) + 1;
+        img.dataset.tentativas = String(tentativas);
+
+        if (tentativas <= 6) {
+            const atrasosMs = [5000, 10000, 15000, 20000, 30000, 45000];
+            const espera = atrasosMs[tentativas - 1] || 30000;
+            console.warn(`Imagem falhou ao carregar (${urlOriginal}). Nova tentativa ${tentativas}/6 em ${espera / 1000}s...`);
+            setTimeout(() => {
+                if (document.body.contains(img) && img.dataset.falhou === 'true') {
+                    img.src = montarUrlMidiaCarrossel(urlOriginal, Date.now());
+                }
+            }, espera);
+        }
+    };
+}
+
 function renderizarCarrossel() {
     const container = document.getElementById('carrossel-imagens');
     if (!container) return;
@@ -605,7 +644,7 @@ function renderizarCarrossel() {
             const isVideo = /\.(mp4|webm|ogg|mov)$/i.test(item.url);
             if (isVideo) {
                 const video = document.createElement('video');
-                video.src = item.url;
+                video.src = montarUrlMidiaCarrossel(item.url);
                 video.className = i === 0 ? 'ativa' : '';
                 video.autoplay = true;
                 video.loop = false;
@@ -615,7 +654,8 @@ function renderizarCarrossel() {
                 container.appendChild(video);
             } else {
                 const img = document.createElement('img');
-                img.src = item.url;
+                configurarRecuperacaoImagem(img, item.url);
+                img.src = montarUrlMidiaCarrossel(item.url);
                 img.className = i === 0 ? 'ativa' : '';
                 container.appendChild(img);
             }
@@ -728,6 +768,12 @@ function mudarSlide(direcao) {
     if (novoSlide) {
         novoSlide.classList.add('ativa');
         ajustarAlturaCarrosselMobile(novoSlide);
+
+        // Se o slide de imagem falhou antes, tenta recarregar automaticamente ao voltar a ele
+        if (novoSlide.tagName === 'IMG' && novoSlide.dataset.falhou === 'true' && novoSlide.dataset.urlOriginal) {
+            novoSlide.dataset.tentativas = '0';
+            novoSlide.src = montarUrlMidiaCarrossel(novoSlide.dataset.urlOriginal, Date.now());
+        }
 
         // Se o novo slide for vídeo, reinicia e reproduz
         if (novoSlide.tagName === 'VIDEO') {
@@ -856,7 +902,7 @@ function renderizarCarrossel2() {
             const isVideo = /\.(mp4|webm|ogg|mov)$/i.test(item.url);
             if (isVideo) {
                 const video = document.createElement('video');
-                video.src = item.url;
+                video.src = montarUrlMidiaCarrossel(item.url);
                 video.className = i === 0 ? 'ativa' : '';
                 video.autoplay = true;
                 video.loop = false;
@@ -866,7 +912,8 @@ function renderizarCarrossel2() {
                 container.appendChild(video);
             } else {
                 const img = document.createElement('img');
-                img.src = item.url;
+                configurarRecuperacaoImagem(img, item.url);
+                img.src = montarUrlMidiaCarrossel(item.url);
                 img.className = i === 0 ? 'ativa' : '';
                 container.appendChild(img);
             }
@@ -947,6 +994,10 @@ function mudarSlide2(direcao) {
     const novoSlide = slides[indiceImagem2];
     if (novoSlide) {
         novoSlide.classList.add('ativa');
+        if (novoSlide.tagName === 'IMG' && novoSlide.dataset.falhou === 'true' && novoSlide.dataset.urlOriginal) {
+            novoSlide.dataset.tentativas = '0';
+            novoSlide.src = montarUrlMidiaCarrossel(novoSlide.dataset.urlOriginal, Date.now());
+        }
         if (novoSlide.tagName === 'VIDEO') {
             novoSlide.currentTime = 0;
             novoSlide.play().catch(e => console.log("Erro ao reproduzir vídeo (Carrossel 2):", e));
@@ -2286,23 +2337,37 @@ async function cobelLimparPlanilhaVotos() {
 
 
 // =========================================================================
-// 🔄 SISTEMA AUTO-ATUALIZADOR DE CÓDIGO (ETAG/LAST-MODIFIED POLLING)
+// 🔄 SISTEMA AUTO-ATUALIZADOR DE CÓDIGO E CONFIGURAÇÃO (SOMENTE GET/HEAD)
 // =========================================================================
 
 let currentVersionTag = '';
+let ultimaAssinaturaConfig = '';
+let verificadorAtualizacoesIniciado = false;
+
+function painelAdminEstaAberto() {
+    const telaAdmin = document.getElementById('cobel-tela-admin');
+    if (!telaAdmin) return false;
+    return window.getComputedStyle(telaAdmin).display !== 'none';
+}
 
 /**
- * Consulta cabeçalhos ETag/Last-Modified do arquivo index.html no servidor para autodetectar commits/deploys
+ * Consulta cabeçalhos ETag/Last-Modified de index.html e script.js para detectar deploys de código
  */
 async function verificarAtualizacoes() {
-    try {
-        // Envia requisição do tipo HEAD sem corpo, com timestamp na query para contornar qualquer CDN
-        const resposta = await fetch(`./index.html?_cb=${Date.now()}`, { method: 'HEAD' });
-        const etag = resposta.headers.get('etag');
-        const lastModified = resposta.headers.get('last-modified');
-        const versaoNoServidor = etag || lastModified;
+    if (painelAdminEstaAberto()) return;
 
-        if (versaoNoServidor) {
+    try {
+        const cb = Date.now();
+        const [respHtml, respJs] = await Promise.all([
+            fetch(`./index.html?_cb=${cb}`, { method: 'HEAD', cache: 'no-store' }),
+            fetch(`./script.js?_cb=${cb}`, { method: 'HEAD', cache: 'no-store' })
+        ]);
+
+        const vHtml = respHtml.ok ? (respHtml.headers.get('etag') || respHtml.headers.get('last-modified') || '') : '';
+        const vJs = respJs.ok ? (respJs.headers.get('etag') || respJs.headers.get('last-modified') || '') : '';
+        const versaoNoServidor = `${vHtml}|${vJs}`;
+
+        if (vHtml || vJs) {
             if (!currentVersionTag) {
                 currentVersionTag = versaoNoServidor;
             } else if (currentVersionTag !== versaoNoServidor) {
@@ -2316,11 +2381,86 @@ async function verificarAtualizacoes() {
 }
 
 /**
- * Inicia os temporizadores para verificação automática de updates no GitHub
+ * Busca config.json sem cache via GET (100% compatível com DLP corporativo)
+ */
+async function buscarConfigJsonSemCache() {
+    const resposta = await fetch(`./config.json?_cb=${Date.now()}`, { cache: 'no-store' });
+    if (!resposta.ok) return null;
+    const config = await resposta.json();
+    return config;
+}
+
+function aplicarConfiguracaoObjeto(config) {
+    if (!config || typeof config !== 'object') return;
+    if (config.CONFIG_GLOBAL) CONFIG_GLOBAL = config.CONFIG_GLOBAL;
+    if (config.programacaoDia) programacaoDia = config.programacaoDia;
+    if (config.programacaoSemana) programacaoSemana = config.programacaoSemana;
+    if (config.destaques) destaques = config.destaques;
+    if (config.destaques2) destaques2 = config.destaques2;
+}
+
+/**
+ * Verifica periodicamente se o config.json foi alterado (via Painel Admin ou GitHub)
+ * e atualiza banners, textos e programação automaticamente na tela da TV
+ */
+async function verificarAtualizacaoConfig() {
+    if (painelAdminEstaAberto()) return;
+
+    try {
+        const config = await buscarConfigJsonSemCache();
+        if (!config) return;
+
+        const novaAssinatura = JSON.stringify(config);
+        if (!ultimaAssinaturaConfig) {
+            ultimaAssinaturaConfig = novaAssinatura;
+            return;
+        }
+
+        if (novaAssinatura !== ultimaAssinaturaConfig) {
+            console.log('Nova configuração (config.json) detectada! Atualizando painel automaticamente...');
+            ultimaAssinaturaConfig = novaAssinatura;
+            aplicarConfiguracaoObjeto(config);
+
+            // Força anti-cache nas mídias locais (novos banners ou imagens substituídas)
+            versaoMidiaCarrossel = Date.now();
+
+            inicializarTextosInterface();
+            renderizarProgramacao();
+
+            clearTimeout(timerCarrossel);
+            indiceImagem = 0;
+            renderizarCarrossel();
+            iniciarCarrossel();
+
+            clearTimeout(timerCarrossel2);
+            indiceImagem2 = 0;
+            renderizarCarrossel2();
+            iniciarCarrossel2();
+
+            atualizarSlideVoosNaTela();
+            gerarQRCodes();
+            adaptarLinkVotacaoMobile();
+        }
+    } catch (erro) {
+        console.warn('Não foi possível verificar atualizações do config.json:', erro.message);
+    }
+}
+
+/**
+ * Inicia os temporizadores para verificação automática de updates (código e config.json)
  */
 function iniciarVerificadorAtualizacoes() {
-    setTimeout(verificarAtualizacoes, 30000);
-    setInterval(verificarAtualizacoes, CONFIG_GLOBAL.sistemas.frequenciaChecagemCommitMs);
+    if (verificadorAtualizacoesIniciado) return;
+    verificadorAtualizacoesIniciado = true;
+
+    // 1. Checagem de mudanças de código (index.html / script.js)
+    const intervaloCodigoMs = CONFIG_GLOBAL.sistemas?.frequenciaChecagemCommitMs || 180000;
+    setTimeout(verificarAtualizacoes, 15000);
+    setInterval(verificarAtualizacoes, intervaloCodigoMs);
+
+    // 2. Checagem rápida de mudanças de conteúdo/banners (config.json) a cada 60 segundos
+    setTimeout(verificarAtualizacaoConfig, 30000);
+    setInterval(verificarAtualizacaoConfig, 60000);
 }
 
 
@@ -2329,19 +2469,15 @@ function iniciarVerificadorAtualizacoes() {
 // =========================================================================
 
 /**
- * Tenta carregar a configuração dinâmica do config.json
+ * Tenta carregar a configuração dinâmica do config.json (sempre sem cache)
  */
 async function carregarConfiguracao() {
     try {
-        const resposta = await fetch('./config.json');
-        if (resposta.ok) {
-            const config = await resposta.json();
-            if (config.CONFIG_GLOBAL) CONFIG_GLOBAL = config.CONFIG_GLOBAL;
-            if (config.programacaoDia) programacaoDia = config.programacaoDia;
-            if (config.programacaoSemana) programacaoSemana = config.programacaoSemana;
-            if (config.destaques) destaques = config.destaques;
-            if (config.destaques2) destaques2 = config.destaques2;
-            console.log("Configurações dinâmicas carregadas com sucesso.");
+        const config = await buscarConfigJsonSemCache();
+        if (config) {
+            aplicarConfiguracaoObjeto(config);
+            ultimaAssinaturaConfig = JSON.stringify(config);
+            console.log("Configurações dinâmicas carregadas com sucesso (sem cache).");
         } else {
             console.warn("config.json não pôde ser carregado, usando fallbacks locais.");
         }
@@ -3935,11 +4071,18 @@ document.addEventListener('DOMContentLoaded', async () => {
     // Loop de verificação dos banners agendados do carrossel (a cada 30 segundos)
     setInterval(verificarDestaquesAgendados, 30000);
 
-    // 8. Reinicialização preventiva de 4 horas
-    setTimeout(() => window.location.reload(), CONFIG_GLOBAL.sistemas.frequenciaReloadCompletoMs);
+    // 8. Inicia o verificador automático de código e config.json (sem depender de window.onload)
+    iniciarVerificadorAtualizacoes();
+
+    // 9. Reinicialização preventiva de 4 horas
+    setTimeout(() => {
+        if (!painelAdminEstaAberto()) {
+            window.location.reload();
+        }
+    }, CONFIG_GLOBAL.sistemas.frequenciaReloadCompletoMs);
 });
 
-// Evento disparado quando todos os recursos do painel estiverem prontos
+// Redundância segura caso algum recurso dispare apenas no load
 window.addEventListener('load', () => {
     iniciarVerificadorAtualizacoes();
 });
