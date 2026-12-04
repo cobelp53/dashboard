@@ -132,9 +132,17 @@
   "destaques": [
     {
       "tempo": 4000,
-      "visivel": false,
+      "visivel": true,
       "url": "imagens/helipontoaerea.jpg",
-      "legenda": "Plataforma P53 - Produção atual: 47.606 bbl/dia e 876 mil m3 de gás/dia"
+      "legenda": "Plataforma P53 - Produção atual: 46.871 bbl/dia e 1022 mil m3 de gás/dia",
+      "diasSemana": [
+        "Dom",
+        "Seg",
+        "Ter",
+        "Qua",
+        "Sex",
+        "Sab"
+      ]
     },
     {
       "tempo": 3000,
