@@ -1521,7 +1521,9 @@ async function cobelCarregarMidiasGithub(forcar = false) {
             .map(it => ({
                 name: it.name,
                 path: `imagens/${it.name}`,
-                previewUrl: it.download_url || `imagens/${it.name}`,
+                localUrl: `imagens/${encodeURIComponent(it.name)}`,
+                rawUrl: it.download_url || '',
+                previewUrl: `imagens/${encodeURIComponent(it.name)}`,
                 sha: it.sha || '',
                 size: Number(it.size) || 0,
                 isVideo: rxVideo.test(it.name)
@@ -1612,6 +1614,15 @@ function cobelFiltrarTipoGaleria(tipo) {
     cobelRenderizarGradeMidias();
 }
 
+function cobelGerarThumbMidiaHTML(m) {
+    const primary = m.localUrl || m.path;
+    const fallback = (m.rawUrl || '').replace(/'/g, "\\'");
+    if (m.isVideo) {
+        return `<video src="${primary}#t=0.8" muted playsinline preload="auto" onloadedmetadata="try{if(this.duration&&isFinite(this.duration))this.currentTime=Math.min(0.8,this.duration/3);}catch(e){}" onmouseenter="this.play().catch(()=>{})" onmouseleave="this.pause()" onerror="if(this.dataset.fb!='1'&&'${fallback}'){this.dataset.fb='1';this.src='${fallback}#t=0.8';}"></video><span class="cobel-galeria-tag">🎬 VÍDEO</span>`;
+    }
+    return `<img src="${primary}" alt="${m.name}" onerror="if(this.dataset.fb!='1'&&'${fallback}'){this.dataset.fb='1';this.src='${fallback}';}"><span class="cobel-galeria-tag">🖼️ IMG</span>`;
+}
+
 function cobelRenderizarGradeMidias() {
     const gridEl = document.getElementById('cobel-galeria-midias-grid');
     if (!gridEl) return;
@@ -1638,9 +1649,7 @@ function cobelRenderizarGradeMidias() {
         const isSel = m.path === cobelGaleriaPathSelecionado;
         const isAtual = m.path === urlAtual;
         const safePath = m.path.replace(/'/g, "\\'");
-        const thumbHTML = m.isVideo
-            ? `<video src="${m.previewUrl}" muted playsinline preload="metadata"></video><span class="cobel-galeria-tag">🎬 VÍDEO</span>`
-            : `<img src="${m.previewUrl}" alt="${m.name}" loading="lazy"><span class="cobel-galeria-tag">🖼️ IMG</span>`;
+        const thumbHTML = cobelGerarThumbMidiaHTML(m);
 
         const badgeDireita = isSel
             ? '<span class="cobel-galeria-tag-atual" style="background:#0284c7;">✓ Selecionado</span>'
@@ -1761,9 +1770,7 @@ function cobelRenderizarOrgMidias() {
     gridEl.innerHTML = filtrados.map(m => {
         const uso = cobelMidiaEmUsoNosCarrosseis(m.path);
         const safePath = m.path.replace(/'/g, "\\'");
-        const thumbHTML = m.isVideo
-            ? `<video src="${m.previewUrl}" muted playsinline preload="metadata"></video><span class="cobel-galeria-tag">🎬 VÍDEO</span>`
-            : `<img src="${m.previewUrl}" alt="${m.name}" loading="lazy"><span class="cobel-galeria-tag">🖼️ IMG</span>`;
+        const thumbHTML = cobelGerarThumbMidiaHTML(m);
         const usoBadge = uso ? `<span class="cobel-galeria-tag-atual" title="Em uso em: ${uso}">Em uso</span>` : '';
         const tamStr = cobelFormatarTamanhoBytes(m.size);
 
@@ -2109,7 +2116,7 @@ function cobelCarrosselRenderLista() {
         if (isImage) {
             previewHTML = `<img src="${item.url}" alt="Preview">`;
         } else if (isVideo) {
-            previewHTML = `<video src="${item.url}" muted playsinline></video>`;
+            previewHTML = `<video src="${item.url}#t=0.8" muted playsinline preload="auto" onloadedmetadata="try{if(this.duration&&isFinite(this.duration))this.currentTime=Math.min(0.8,this.duration/3);}catch(e){}"></video>`;
         } else if (isIframe) {
             previewHTML = `<span class="cobel-carrossel-card-preview-text">🌐</span>`;
         } else if (isVoos) {
