@@ -67,14 +67,27 @@ body {
     flex: 1;
     min-height: 0;
     display: grid;
-    grid-template-columns: 0.58fr 1.50fr 0.90fr 0.64fr;
+    grid-template-columns: 0.58fr 0.91fr 0.59fr 0.90fr 0.64fr;
     grid-template-rows: 1.72fr 0.36fr 0.62fr;
     grid-template-areas:
-        "programacao destaque1 destaque2 destaque2"
-        "voos        voos      voos      votacao"
-        "fotos       fotos     filmes    votacao";
+        "programacao destaque1 destaque1 destaque2 destaque2"
+        "voos        voos      voos      voos      votacao"
+        "fotos       fotos     fotos     filmes    votacao";
     gap: var(--gap);
     overflow: hidden;
+}
+
+/* Quando não há voos ativos no dia: recolhe a faixa de voos, expande altura (+58%)
+   e divide horizontalmente 50% / 50% (1.49fr cada) entre Momentos P-53 e Filmes */
+.conteudo-grid.sem-voos {
+    grid-template-rows: 1.72fr 0.98fr;
+    grid-template-areas:
+        "programacao destaque1 destaque1 destaque2 destaque2"
+        "fotos       fotos     filmes    filmes    votacao";
+}
+
+.conteudo-grid.sem-voos .col-voos-wide {
+    display: none !important;
 }
 
 .col-programacao {
@@ -3563,10 +3576,28 @@ section h2 {
 
 .voos-wide-card.status-embarque {
     border-left-color: #f59e0b;
+    background: #fffbeb;
 }
 
 .voos-wide-card.status-alerta {
     border-left-color: #dc2626;
+    background: #fef2f2;
+    animation: cobel-voo-alerta-pulse 2.2s ease-in-out infinite;
+}
+
+@keyframes cobel-voo-alerta-pulse {
+    0%, 100% {
+        box-shadow: 0 0 0 0 rgba(220, 38, 38, 0.35);
+    }
+    50% {
+        box-shadow: 0 0 0 6px rgba(220, 38, 38, 0.08);
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .voos-wide-card.status-alerta {
+        animation: none;
+    }
 }
 
 .voos-wide-card.status-finalizado {

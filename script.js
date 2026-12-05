@@ -177,9 +177,9 @@ function inicializarTextosInterface() {
     for (const [id, texto] of Object.entries(mapeamento)) {
         const elemento = document.getElementById(id);
         if (elemento) {
-            // Se for o ticker, vamos usar a mensagem customizada de rodapé
+            // Se for o ticker, vamos usar a mensagem customizada de rodapé + status discreto de voos
             if (id === 'ticker-msg') {
-                elemento.innerHTML = CONFIG_GLOBAL.textos.rodapeTicker;
+                elemento.innerHTML = montarTextoTickerComVoos();
             } else {
                 elemento.innerHTML = texto;
             }
@@ -3339,7 +3339,7 @@ function obterClasseStatusVoo(status) {
     if (s.includes("finalizado") || s.includes("corte") || s.includes("desembarcando")) return "status-finalizado";
     if (s.includes("decolagem") || s.includes("pouso") || s.includes("acionamento")) return "status-em-voo";
     if (s.includes("check in") || s.includes("checkin") || s.includes("briefing") || s.includes("embarque") || s.includes("embarcando")) return "status-embarque";
-    if (s.includes("atrasado") || s.includes("cancelado") || s.includes("interrompido") || s.includes("transferido")) return "status-alerta";
+    if (s.includes("atrasado") || s.includes("cancelado") || s.includes("interrompido") || s.includes("transferido") || s.includes("meteorolog") || s.includes("aguardando") || s.includes("suspenso")) return "status-alerta";
     return "status-previsto";
 }
 
@@ -3514,6 +3514,36 @@ function gerarHTMLFaixaVoosWide() {
     `;
 }
 
+let cobelAvisoVoosTicker = '';
+
+function montarTextoTickerComVoos() {
+    const base = CONFIG_GLOBAL.textos.rodapeTicker || '';
+    if (!cobelAvisoVoosTicker) return base;
+    return `${base} &nbsp;|&nbsp; ${cobelAvisoVoosTicker}`;
+}
+
+function todosVoosEncerradosAposHoras(voos, horasTolerancia = 2) {
+    if (!Array.isArray(voos) || voos.length === 0) return false;
+    let maiorMinuto = -1;
+    for (const v of voos) {
+        const s = (v.status || '').toLowerCase();
+        const encerrado = s.includes('finalizado') || s.includes('corte') || s.includes('conclu') || s.includes('cancelado');
+        if (!encerrado) return false;
+
+        const horaRef = [v.previsao_retorno, v.horario_real, v.previsao_decolagem]
+            .find(h => typeof h === 'string' && /^\d{1,2}:\d{2}/.test(h.trim()));
+        if (horaRef) {
+            const [hh, mm] = horaRef.trim().split(':').map(Number);
+            const mins = hh * 60 + mm;
+            if (mins > maiorMinuto) maiorMinuto = mins;
+        }
+    }
+    if (maiorMinuto < 0) return false;
+    const agora = new Date();
+    const agoraMin = agora.getHours() * 60 + agora.getMinutes();
+    return agoraMin >= (maiorMinuto + horasTolerancia * 60);
+}
+
 function atualizarSlideVoosNaTela() {
     const containers = document.querySelectorAll('.slide-voos-container');
     if (containers.length > 0) {
@@ -3526,6 +3556,32 @@ function atualizarSlideVoosNaTela() {
     const faixaWide = document.getElementById('voos-wide-conteudo');
     if (faixaWide) {
         faixaWide.innerHTML = gerarHTMLFaixaVoosWide();
+    }
+
+    // Layout dinâmico: recolhe faixa de voos quando não houver voos ativos no dia
+    // (0 voos no SITAP ou todos os voos do dia encerrados há mais de 2h)
+    const dados = dadosVoosSitaer || {};
+    const voos = Array.isArray(dados.voos) ? dados.voos : [];
+    const todosEncerrados = todosVoosEncerradosAposHoras(voos, 2);
+    const ocultarVoos = (voos.length === 0) || todosEncerrados;
+
+    const grid = document.querySelector('.conteudo-grid');
+    if (grid) {
+        grid.classList.toggle('sem-voos', ocultarVoos);
+    }
+
+    // Selo discreto no ticker do rodapé confirmando consulta ao SITAP
+    if (voos.length === 0) {
+        const horaAtu = dados.ultima_atualizacao ? ` (atualizado ${dados.ultima_atualizacao})` : '';
+        cobelAvisoVoosTicker = `🚁 SITAP P-53: Sem voos programados hoje${horaAtu}`;
+    } else if (todosEncerrados) {
+        cobelAvisoVoosTicker = `🚁 SITAP P-53: Todos os voos programados de hoje já encerrados`;
+    } else {
+        cobelAvisoVoosTicker = '';
+    }
+    const tickerEl = document.getElementById('ticker-msg');
+    if (tickerEl) {
+        tickerEl.innerHTML = montarTextoTickerComVoos();
     }
 }
 
