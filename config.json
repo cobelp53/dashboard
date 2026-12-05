@@ -151,9 +151,7 @@
         "Dom",
         "Seg",
         "Ter",
-        "Qua",
-        "Sex",
-        "Sab"
+        "Qua"
       ],
       "url": "imagens/banner cinema.jpg",
       "legenda": ""
@@ -163,12 +161,6 @@
       "visivel": false,
       "url": "imagens/salajogos6.jpg",
       "legenda": "A Sala de Jogos está ficando cada dia melhor."
-    },
-    {
-      "tempo": 3000,
-      "visivel": false,
-      "url": "imagens/quadra.JPG",
-      "legenda": "A bola vai voltar a rolar! A reforma da nossa quadra de futebol está a todo vapor."
     },
     {
       "visivel": false,
@@ -203,18 +195,18 @@
     {
       "tempo": 10000,
       "visivel": true,
-      "url": "imagens/pizzahoje.png",
-      "legenda": "Legenda da nova mídia",
       "diasSemana": [
         "Qua",
         "Sab"
-      ]
+      ],
+      "url": "imagens/pizzahoje.png",
+      "legenda": ""
     }
   ],
   "destaques2": [
     {
       "tempo": 6000,
-      "visivel": false,
+      "visivel": true,
       "url": "imagens/salajogos6.jpg",
       "legenda": "A Sala de Jogos está ficando cada dia melhor."
     },
@@ -226,7 +218,7 @@
     },
     {
       "tempo": 10000,
-      "visivel": true,
+      "visivel": false,
       "url": "imagens/homenagem.jpg",
       "legenda": ""
     }
