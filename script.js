@@ -1436,10 +1436,15 @@ async function cobelCarregarMidiasGithub(forcar = false) {
     if (statusEl) statusEl.textContent = '⏳ Buscando lista de mídias na pasta imagens/ do GitHub...';
 
     try {
+        const url = `https://api.github.com/repos/${owner}/${repo}/contents/imagens?ref=${encodeURIComponent(branch)}&_cb=${Date.now()}`;
         const headers = { 'Accept': 'application/vnd.github.v3+json' };
         if (token) headers['Authorization'] = `token ${token}`;
-        const url = `https://api.github.com/repos/${owner}/${repo}/contents/imagens?ref=${encodeURIComponent(branch)}&_cb=${Date.now()}`;
-        const resp = await fetch(url, { headers, cache: 'no-store' });
+
+        let resp = await fetch(url, { headers, cache: 'no-store' });
+        // Se o token salvo estiver expirado/inválido (401/403), tenta consulta pública sem token
+        if (!resp.ok && token && (resp.status === 401 || resp.status === 403)) {
+            resp = await fetch(url, { headers: { 'Accept': 'application/vnd.github.v3+json' }, cache: 'no-store' });
+        }
         if (!resp.ok) throw new Error(`HTTP ${resp.status}`);
         const itens = await resp.json();
         if (!Array.isArray(itens)) throw new Error('Resposta inesperada do GitHub.');
@@ -1465,19 +1470,21 @@ async function cobelCarregarMidiasGithub(forcar = false) {
         }
         // Preserva edições atuais em tela antes de re-renderizar os seletores
         if (document.querySelectorAll('#carrossel-lista-cards .cobel-carrossel-card').length > 0) {
-            cobelLerListasDaMemoriaHTML();
+            try { cobelLerListasDaMemoriaHTML(); } catch (e) {}
         }
         cobelCarrosselRenderLista();
         if (document.getElementById('cobel-modal-midias')?.classList.contains('aberto')) {
             cobelRenderizarGradeMidias();
         }
-        if (document.getElementById('tab-midias')?.classList.contains('active')) {
-            cobelRenderizarOrgMidias();
-        }
+        cobelRenderizarOrgMidias();
     } catch (err) {
         console.warn('Não foi possível listar pasta imagens/ do GitHub:', err);
         if (statusEl) {
             statusEl.textContent = `⚠️ Não foi possível listar imagens/ no GitHub (${err.message}). Você ainda pode digitar o caminho manualmente.`;
+        }
+        const orgGrid = document.getElementById('cobel-org-midias-grid');
+        if (orgGrid && !cobelMidiasGithubCarregado) {
+            orgGrid.innerHTML = `<div style="grid-column:1/-1; text-align:center; padding:28px; color:#b91c1c; font-weight:600;">⚠️ Não foi possível carregar as mídias do GitHub (${err.message}). Clique em "🔄 Atualizar Lista" para tentar novamente.</div>`;
         }
     } finally {
         cobelMidiasGithubCarregando = false;
@@ -1642,8 +1649,8 @@ function cobelFormatarTamanhoBytes(bytes) {
 }
 
 function cobelMidiaEmUsoNosCarrosseis(path) {
-    const lista1 = Array.isArray(imagensCarrossel) ? imagensCarrossel : [];
-    const lista2 = Array.isArray(imagensCarrossel2) ? imagensCarrossel2 : [];
+    const lista1 = typeof destaques !== 'undefined' && Array.isArray(destaques) ? destaques : [];
+    const lista2 = typeof destaques2 !== 'undefined' && Array.isArray(destaques2) ? destaques2 : [];
     const c1 = lista1.some(s => (s.url || '').trim() === path);
     const c2 = lista2.some(s => (s.url || '').trim() === path);
     if (c1 && c2) return 'Carrossel 1 e 2';
@@ -1826,7 +1833,7 @@ async function cobelOrgRenomearMidia(oldPath) {
 
         // 4. Se estava em uso em algum slide do Carrossel 1 ou 2, atualiza automaticamente e salva config.json
         let atualizouSlides = false;
-        [imagensCarrossel, imagensCarrossel2].forEach(lista => {
+        [typeof destaques !== 'undefined' ? destaques : [], typeof destaques2 !== 'undefined' ? destaques2 : []].forEach(lista => {
             if (!Array.isArray(lista)) return;
             lista.forEach(s => {
                 if ((s.url || '').trim() === oldPath) {
