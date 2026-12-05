@@ -90,6 +90,23 @@ body {
     display: none !important;
 }
 
+/* Quando há exatamente 1 voo ativo no dia:
+   - Voos reduz horizontalmente para 50% (1.49fr), ajustado ao banner único
+   - Momentos P-53 acompanha exatamente a mesma largura abaixo (50% = 1.49fr)
+   - Filmes em Votação cresce vertical (+58%) e horizontalmente (50% = 1.49fr) */
+.conteudo-grid.um-voo {
+    grid-template-rows: 1.72fr 0.36fr 0.62fr;
+    grid-template-areas:
+        "programacao destaque1 destaque1 destaque2 destaque2"
+        "voos        voos      filmes    filmes    votacao"
+        "fotos       fotos     filmes    filmes    votacao";
+}
+
+.conteudo-grid.um-voo .voos-wide-card {
+    flex: 1 1 100%;
+    max-width: 100%;
+}
+
 .col-programacao {
     grid-area: programacao;
 }
@@ -3944,6 +3961,18 @@ section h2 {
 .filme-poster-card:hover {
     transform: scale(1.03);
     border-color: var(--petro-amarelo);
+}
+
+.filme-poster-card.filme-lider {
+    border: 2.5px solid #facc15;
+    box-shadow: 0 0 14px rgba(250, 204, 21, 0.55), 0 4px 14px rgba(0, 0, 0, 0.65);
+}
+
+.filme-poster-card.filme-lider .filme-poster-badge {
+    background: linear-gradient(135deg, #facc15, #f59e0b);
+    color: #1e1b4b;
+    font-weight: 900;
+    box-shadow: 0 2px 8px rgba(250, 204, 21, 0.45);
 }
 
 .filme-poster-card img {

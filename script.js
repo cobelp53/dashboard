@@ -3564,10 +3564,12 @@ function atualizarSlideVoosNaTela() {
     const voos = Array.isArray(dados.voos) ? dados.voos : [];
     const todosEncerrados = todosVoosEncerradosAposHoras(voos, 2);
     const ocultarVoos = (voos.length === 0) || todosEncerrados;
+    const umVooAtivo = !ocultarVoos && voos.length === 1;
 
     const grid = document.querySelector('.conteudo-grid');
     if (grid) {
         grid.classList.toggle('sem-voos', ocultarVoos);
+        grid.classList.toggle('um-voo', umVooAtivo);
     }
 
     // Selo discreto no ticker do rodapé confirmando consulta ao SITAP
@@ -3932,11 +3934,14 @@ function obterBadgeRankingFilme(nomeFilme) {
     const norm = (s) => String(s || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/\s+/g, ' ').trim();
     const alvo = norm(nomeFilme);
     const idx = rankingVotosFilmesGlobal.findIndex(([titulo]) => norm(titulo) === alvo);
-    if (idx === -1) return '';
+    if (idx === -1) return { texto: '', isLider: false };
     const pos = idx + 1;
     const votos = rankingVotosFilmesGlobal[idx][1];
-    const medalha = pos === 1 ? '🥇 ' : pos === 2 ? '🥈 ' : pos === 3 ? '🥉 ' : '';
-    return `${medalha}${pos}º (${votos})`;
+    if (pos === 1) {
+        return { texto: `🏆 1º LUGAR (${votos})`, isLider: true };
+    }
+    const medalha = pos === 2 ? '🥈 ' : pos === 3 ? '🥉 ' : '';
+    return { texto: `${medalha}${pos}º (${votos})`, isLider: false };
 }
 
 function renderizarFaixaFilmes(listaFilmes) {
@@ -3960,15 +3965,17 @@ function renderizarFaixaFilmes(listaFilmes) {
     track.style.setProperty('--filmes-duracao', `${duracaoSeg}s`);
 
     track.innerHTML = duplicada.map(f => {
-        const badge = obterBadgeRankingFilme(f.nome);
-        const badgeHTML = badge ? `<span class="filme-poster-badge">${badge}</span>` : '';
+        const rankInfo = obterBadgeRankingFilme(f.nome);
+        const badgeTexto = typeof rankInfo === 'object' ? rankInfo.texto : rankInfo;
+        const isLider = typeof rankInfo === 'object' && rankInfo.isLider;
+        const badgeHTML = badgeTexto ? `<span class="filme-poster-badge">${badgeTexto}</span>` : '';
         const imgHTML = f.poster
             ? `<img src="${f.poster}" alt="${f.nome}" loading="lazy" referrerpolicy="no-referrer" onerror="this.style.display='none'; this.nextElementSibling.style.display='flex';">
                <div class="filme-poster-fallback" style="display:none;"><span>🎬</span><span>${f.nome}</span></div>`
             : `<div class="filme-poster-fallback"><span>🎬</span><span>${f.nome}</span></div>`;
 
         return `
-            <div class="filme-poster-card" title="${f.nome}">
+            <div class="filme-poster-card${isLider ? ' filme-lider' : ''}" title="${f.nome}">
                 ${badgeHTML}
                 ${imgHTML}
                 <div class="filme-poster-legenda">${f.nome}</div>
