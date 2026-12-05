@@ -3,7 +3,7 @@
   "url_oficial": "https://sitap.petrobras.com.br/S10797_SITAP_INFORMATIVOVOO/",
   "plataforma": "P-53",
   "codigo_plataforma": "85",
-  "ultima_atualizacao": "05/12/2026 14:34",
+  "ultima_atualizacao": "05/12/2026 18:29",
   "voos": [
     {
       "id": 1,
@@ -12,7 +12,7 @@
       "modelo": "S-92A",
       "aeroporto": "SÃO TOMÉ",
       "rota": "SBFS → P-53 → SBFS",
-      "status": "Decolagem",
+      "status": "Corte",
       "data_voo": "05/12",
       "previsao_decolagem": "14:05",
       "horario_real": "--:--",
