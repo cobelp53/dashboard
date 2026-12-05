@@ -1478,16 +1478,35 @@ async function cobelCarregarMidiasGithub(forcar = false) {
 
 let cobelGaleriaSlideIndexAlvo = null;
 let cobelGaleriaFiltroTipo = 'todos';
+let cobelGaleriaPathSelecionado = '';
+
+function cobelAtualizarRodapeGaleria() {
+    const infoEl = document.getElementById('cobel-galeria-selecionado-info');
+    const okBtn = document.getElementById('cobel-galeria-btn-ok');
+    if (infoEl) {
+        infoEl.textContent = cobelGaleriaPathSelecionado
+            ? `Arquivo selecionado: ${cobelGaleriaPathSelecionado}`
+            : 'Clique em uma miniatura acima para selecionar';
+    }
+    if (okBtn) {
+        okBtn.disabled = !cobelGaleriaPathSelecionado;
+    }
+}
 
 async function cobelAbrirGaleriaMidias(slideIndex) {
     cobelGaleriaSlideIndexAlvo = slideIndex;
     cobelGaleriaFiltroTipo = 'todos';
+    const listaAtual = cobelObterListaCarrosselAdmin();
+    const urlAtual = (listaAtual[slideIndex] && listaAtual[slideIndex].url) ? listaAtual[slideIndex].url.trim() : '';
+    cobelGaleriaPathSelecionado = urlAtual.startsWith('imagens/') ? urlAtual : '';
+
     const modal = document.getElementById('cobel-modal-midias');
     const buscaEl = document.getElementById('cobel-galeria-busca');
     if (buscaEl) buscaEl.value = '';
     document.querySelectorAll('.cobel-galeria-filtro-btn[data-tipo]').forEach(btn => {
         btn.classList.toggle('active', btn.dataset.tipo === 'todos');
     });
+    cobelAtualizarRodapeGaleria();
     if (modal) modal.classList.add('aberto');
 
     if (!cobelMidiasGithubCarregado) {
@@ -1503,6 +1522,7 @@ function cobelFecharGaleriaMidias() {
     const modal = document.getElementById('cobel-modal-midias');
     if (modal) modal.classList.remove('aberto');
     cobelGaleriaSlideIndexAlvo = null;
+    cobelGaleriaPathSelecionado = '';
 }
 
 function cobelFiltrarTipoGaleria(tipo) {
@@ -1536,17 +1556,22 @@ function cobelRenderizarGradeMidias() {
     }
 
     gridEl.innerHTML = filtrados.map(m => {
+        const isSel = m.path === cobelGaleriaPathSelecionado;
         const isAtual = m.path === urlAtual;
         const safePath = m.path.replace(/'/g, "\\'");
         const thumbHTML = m.isVideo
             ? `<video src="${m.previewUrl}" muted playsinline preload="metadata"></video><span class="cobel-galeria-tag">🎬 VÍDEO</span>`
             : `<img src="${m.previewUrl}" alt="${m.name}" loading="lazy"><span class="cobel-galeria-tag">🖼️ IMG</span>`;
 
+        const badgeDireita = isSel
+            ? '<span class="cobel-galeria-tag-atual" style="background:#0284c7;">✓ Selecionado</span>'
+            : (isAtual ? '<span class="cobel-galeria-tag-atual">Atual</span>' : '');
+
         return `
-            <button type="button" class="cobel-galeria-item${isAtual ? ' atual' : ''}" onclick="cobelSelecionarMidiaGaleria('${safePath}')" title="${m.path}">
+            <button type="button" class="cobel-galeria-item${isSel ? ' selecionado' : (isAtual ? ' atual' : '')}" onclick="cobelMarcarMidiaGaleria('${safePath}')" ondblclick="cobelMarcarMidiaGaleria('${safePath}'); cobelConfirmarMidiaGaleria();" title="${m.path}">
                 <div class="cobel-galeria-thumb">
                     ${thumbHTML}
-                    ${isAtual ? '<span class="cobel-galeria-tag-atual">✓ Atual</span>' : ''}
+                    ${badgeDireita}
                 </div>
                 <div class="cobel-galeria-nome">${m.name}</div>
             </button>
@@ -1554,11 +1579,18 @@ function cobelRenderizarGradeMidias() {
     }).join('');
 }
 
-function cobelSelecionarMidiaGaleria(path) {
-    if (cobelGaleriaSlideIndexAlvo === null) return;
+function cobelMarcarMidiaGaleria(path) {
+    cobelGaleriaPathSelecionado = path;
+    cobelAtualizarRodapeGaleria();
+    cobelRenderizarGradeMidias();
+}
+
+function cobelConfirmarMidiaGaleria() {
+    if (cobelGaleriaSlideIndexAlvo === null || !cobelGaleriaPathSelecionado) return;
     const idx = cobelGaleriaSlideIndexAlvo;
+    const escolhido = cobelGaleriaPathSelecionado;
     cobelFecharGaleriaMidias();
-    cobelCarrosselAtualizarUrl(idx, path);
+    cobelCarrosselAtualizarUrl(idx, escolhido);
 }
 
 document.addEventListener('keydown', (e) => {

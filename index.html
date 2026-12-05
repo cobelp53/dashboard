@@ -7,7 +7,7 @@
     <title>P53 - Painel de Notícias & Comunicações</title>
     <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
     <script src="https://cdn.jsdelivr.net/npm/chartjs-plugin-datalabels@2.0.0"></script>
-    <link rel="stylesheet" href="style.css?v=3.7">
+    <link rel="stylesheet" href="style.css?v=3.8">
 </head>
 
 <body>
@@ -421,7 +421,7 @@
             <div class="cobel-galeria-modal-topo">
                 <div>
                     <h3 id="cobel-galeria-modal-titulo">📂 Galeria de Mídias (pasta imagens/ no GitHub)</h3>
-                    <p id="cobel-galeria-modal-sub" class="cobel-galeria-modal-sub">Clique na miniatura para selecionar o arquivo para o slide</p>
+                    <p id="cobel-galeria-modal-sub" class="cobel-galeria-modal-sub">Clique em uma miniatura para selecionar e depois clique em OK (ou dê duplo clique)</p>
                 </div>
                 <button type="button" class="cobel-galeria-btn-fechar" onclick="cobelFecharGaleriaMidias()" aria-label="Fechar galeria">✕</button>
             </div>
@@ -437,10 +437,17 @@
             <div id="cobel-galeria-midias-grid" class="cobel-galeria-grid">
                 <!-- JS preenche com miniaturas -->
             </div>
+            <div class="cobel-galeria-rodape">
+                <span id="cobel-galeria-selecionado-info" class="cobel-galeria-selecionado-info">Nenhum arquivo selecionado</span>
+                <div class="cobel-galeria-rodape-acoes">
+                    <button type="button" class="cobel-galeria-btn-cancelar" onclick="cobelFecharGaleriaMidias()">Cancelar</button>
+                    <button type="button" id="cobel-galeria-btn-ok" class="cobel-galeria-btn-ok" onclick="cobelConfirmarMidiaGaleria()" disabled>✅ OK</button>
+                </div>
+            </div>
         </div>
     </div>
 
-    <script src="script.js?v=3.10"></script>
+    <script src="script.js?v=3.11"></script>
 </body>
 
 </html>
