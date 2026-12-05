@@ -184,6 +184,12 @@
       ],
       "url": "imagens/pizzahoje.png",
       "legenda": ""
+    },
+    {
+      "tempo": 4000,
+      "visivel": true,
+      "url": "imagens/buzinadeproa.jpg",
+      "legenda": "Foto da semana"
     }
   ],
   "destaques2": [
