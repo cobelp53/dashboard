@@ -133,8 +133,6 @@
     {
       "tempo": 4000,
       "visivel": true,
-      "url": "imagens/helipontoaerea.jpg",
-      "legenda": "Plataforma P53 - Produção atual: 46.871 bbl/dia e 1022 mil m3 de gás/dia",
       "diasSemana": [
         "Dom",
         "Seg",
@@ -142,7 +140,9 @@
         "Qua",
         "Sex",
         "Sab"
-      ]
+      ],
+      "url": "imagens/helipontoaerea.jpg",
+      "legenda": "Plataforma P53 - Produção atual: 46.871 bbl/dia e 1022 mil m3 de gás/dia"
     },
     {
       "tempo": 3000,
@@ -199,6 +199,16 @@
       ],
       "url": "imagens/javotouhoje.GIF",
       "legenda": ""
+    },
+    {
+      "tempo": 10000,
+      "visivel": true,
+      "url": "imagens/pizzahoje.png",
+      "legenda": "Legenda da nova mídia",
+      "diasSemana": [
+        "Qua",
+        "Sab"
+      ]
     }
   ],
   "destaques2": [
