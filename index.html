@@ -7,7 +7,7 @@
     <title>P53 - Painel de Notícias & Comunicações</title>
     <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
     <script src="https://cdn.jsdelivr.net/npm/chartjs-plugin-datalabels@2.0.0"></script>
-    <link rel="stylesheet" href="style.css?v=3.6">
+    <link rel="stylesheet" href="style.css?v=3.7">
 </head>
 
 <body>
@@ -415,7 +415,32 @@
         </div>
     </div>
 
-    <script src="script.js?v=3.9"></script>
+    <!-- MODAL GALERIA VISUAL DE MÍDIAS (ESTILO EXPLORER) -->
+    <div id="cobel-modal-midias" class="cobel-galeria-modal-overlay" onclick="if(event.target === this) cobelFecharGaleriaMidias()">
+        <div class="cobel-galeria-modal-caixa" role="dialog" aria-modal="true" aria-labelledby="cobel-galeria-modal-titulo">
+            <div class="cobel-galeria-modal-topo">
+                <div>
+                    <h3 id="cobel-galeria-modal-titulo">📂 Galeria de Mídias (pasta imagens/ no GitHub)</h3>
+                    <p id="cobel-galeria-modal-sub" class="cobel-galeria-modal-sub">Clique na miniatura para selecionar o arquivo para o slide</p>
+                </div>
+                <button type="button" class="cobel-galeria-btn-fechar" onclick="cobelFecharGaleriaMidias()" aria-label="Fechar galeria">✕</button>
+            </div>
+            <div class="cobel-galeria-toolbar">
+                <input type="text" id="cobel-galeria-busca" placeholder="🔍 Filtrar pelo nome do arquivo..." oninput="cobelRenderizarGradeMidias()">
+                <div class="cobel-galeria-filtros">
+                    <button type="button" class="cobel-galeria-filtro-btn active" data-tipo="todos" onclick="cobelFiltrarTipoGaleria('todos')">Todos</button>
+                    <button type="button" class="cobel-galeria-filtro-btn" data-tipo="imagem" onclick="cobelFiltrarTipoGaleria('imagem')">🖼️ Imagens</button>
+                    <button type="button" class="cobel-galeria-filtro-btn" data-tipo="video" onclick="cobelFiltrarTipoGaleria('video')">🎬 Vídeos</button>
+                    <button type="button" class="cobel-galeria-filtro-btn" onclick="cobelCarregarMidiasGithub(true)" title="Atualizar arquivos do GitHub">🔄 Atualizar</button>
+                </div>
+            </div>
+            <div id="cobel-galeria-midias-grid" class="cobel-galeria-grid">
+                <!-- JS preenche com miniaturas -->
+            </div>
+        </div>
+    </div>
+
+    <script src="script.js?v=3.10"></script>
 </body>
 
 </html>

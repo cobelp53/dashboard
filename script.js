@@ -1449,6 +1449,7 @@ async function cobelCarregarMidiasGithub(forcar = false) {
             .map(it => ({
                 name: it.name,
                 path: `imagens/${it.name}`,
+                previewUrl: it.download_url || `imagens/${it.name}`,
                 isVideo: rxVideo.test(it.name)
             }))
             .sort((a, b) => a.name.localeCompare(b.name, 'pt-BR', { sensitivity: 'base' }));
@@ -1462,6 +1463,9 @@ async function cobelCarregarMidiasGithub(forcar = false) {
             cobelLerListasDaMemoriaHTML();
         }
         cobelCarrosselRenderLista();
+        if (document.getElementById('cobel-modal-midias')?.classList.contains('aberto')) {
+            cobelRenderizarGradeMidias();
+        }
     } catch (err) {
         console.warn('Não foi possível listar pasta imagens/ do GitHub:', err);
         if (statusEl) {
@@ -1471,6 +1475,97 @@ async function cobelCarregarMidiasGithub(forcar = false) {
         cobelMidiasGithubCarregando = false;
     }
 }
+
+let cobelGaleriaSlideIndexAlvo = null;
+let cobelGaleriaFiltroTipo = 'todos';
+
+async function cobelAbrirGaleriaMidias(slideIndex) {
+    cobelGaleriaSlideIndexAlvo = slideIndex;
+    cobelGaleriaFiltroTipo = 'todos';
+    const modal = document.getElementById('cobel-modal-midias');
+    const buscaEl = document.getElementById('cobel-galeria-busca');
+    if (buscaEl) buscaEl.value = '';
+    document.querySelectorAll('.cobel-galeria-filtro-btn[data-tipo]').forEach(btn => {
+        btn.classList.toggle('active', btn.dataset.tipo === 'todos');
+    });
+    if (modal) modal.classList.add('aberto');
+
+    if (!cobelMidiasGithubCarregado) {
+        const gridEl = document.getElementById('cobel-galeria-midias-grid');
+        if (gridEl) gridEl.innerHTML = `<div style="grid-column:1/-1; text-align:center; padding:32px; color:#475569; font-weight:600;">⏳ Carregando miniaturas da pasta imagens/ no GitHub...</div>`;
+        await cobelCarregarMidiasGithub(true);
+    }
+    cobelRenderizarGradeMidias();
+    if (buscaEl) buscaEl.focus();
+}
+
+function cobelFecharGaleriaMidias() {
+    const modal = document.getElementById('cobel-modal-midias');
+    if (modal) modal.classList.remove('aberto');
+    cobelGaleriaSlideIndexAlvo = null;
+}
+
+function cobelFiltrarTipoGaleria(tipo) {
+    cobelGaleriaFiltroTipo = tipo;
+    document.querySelectorAll('.cobel-galeria-filtro-btn[data-tipo]').forEach(btn => {
+        btn.classList.toggle('active', btn.dataset.tipo === tipo);
+    });
+    cobelRenderizarGradeMidias();
+}
+
+function cobelRenderizarGradeMidias() {
+    const gridEl = document.getElementById('cobel-galeria-midias-grid');
+    if (!gridEl) return;
+
+    const busca = (document.getElementById('cobel-galeria-busca')?.value || '').trim().toLowerCase();
+    const listaAtual = cobelObterListaCarrosselAdmin();
+    const urlAtual = (cobelGaleriaSlideIndexAlvo !== null && listaAtual[cobelGaleriaSlideIndexAlvo])
+        ? (listaAtual[cobelGaleriaSlideIndexAlvo].url || '').trim()
+        : '';
+
+    const filtrados = cobelMidiasGithubCache.filter(m => {
+        if (cobelGaleriaFiltroTipo === 'imagem' && m.isVideo) return false;
+        if (cobelGaleriaFiltroTipo === 'video' && !m.isVideo) return false;
+        if (busca && !m.name.toLowerCase().includes(busca)) return false;
+        return true;
+    });
+
+    if (filtrados.length === 0) {
+        gridEl.innerHTML = `<div style="grid-column:1/-1; text-align:center; padding:32px; color:#64748b;">Nenhum arquivo encontrado para este filtro.</div>`;
+        return;
+    }
+
+    gridEl.innerHTML = filtrados.map(m => {
+        const isAtual = m.path === urlAtual;
+        const safePath = m.path.replace(/'/g, "\\'");
+        const thumbHTML = m.isVideo
+            ? `<video src="${m.previewUrl}" muted playsinline preload="metadata"></video><span class="cobel-galeria-tag">🎬 VÍDEO</span>`
+            : `<img src="${m.previewUrl}" alt="${m.name}" loading="lazy"><span class="cobel-galeria-tag">🖼️ IMG</span>`;
+
+        return `
+            <button type="button" class="cobel-galeria-item${isAtual ? ' atual' : ''}" onclick="cobelSelecionarMidiaGaleria('${safePath}')" title="${m.path}">
+                <div class="cobel-galeria-thumb">
+                    ${thumbHTML}
+                    ${isAtual ? '<span class="cobel-galeria-tag-atual">✓ Atual</span>' : ''}
+                </div>
+                <div class="cobel-galeria-nome">${m.name}</div>
+            </button>
+        `;
+    }).join('');
+}
+
+function cobelSelecionarMidiaGaleria(path) {
+    if (cobelGaleriaSlideIndexAlvo === null) return;
+    const idx = cobelGaleriaSlideIndexAlvo;
+    cobelFecharGaleriaMidias();
+    cobelCarrosselAtualizarUrl(idx, path);
+}
+
+document.addEventListener('keydown', (e) => {
+    if (e.key === 'Escape' && document.getElementById('cobel-modal-midias')?.classList.contains('aberto')) {
+        cobelFecharGaleriaMidias();
+    }
+});
 
 /**
  * Preenche todos os campos do formulário administrativo com a configuração ativa
@@ -1713,8 +1808,9 @@ function cobelCarrosselRenderLista() {
             fieldsHTML = `
                 <div class="cobel-form-grupo" style="margin-bottom:8px;">
                     <label style="font-size:0.8rem; font-weight:bold; color: var(--petro-azul);">📂 Selecionar mídia do GitHub (pasta imagens/):</label>
-                    <div style="display:flex; gap:6px; width:100%; align-items:center;">
-                        <select onchange="if(this.value) cobelCarrosselAtualizarUrl(${index}, this.value)" style="flex:1; padding:6px 8px; border-radius:6px; border:1px solid #93c5fd; background:#f8fafc; font-family:inherit; font-size:0.85rem; cursor:pointer;">
+                    <div style="display:flex; gap:6px; width:100%; align-items:center; flex-wrap:wrap;">
+                        <button type="button" onclick="cobelAbrirGaleriaMidias(${index})" style="padding:6px 11px; border-radius:6px; border:1px solid #004b87; background:#004b87; color:#ffffff; font-weight:700; cursor:pointer; font-size:0.82rem; flex-shrink:0;">🖼️ Ver Miniaturas</button>
+                        <select onchange="if(this.value) cobelCarrosselAtualizarUrl(${index}, this.value)" style="flex:1; min-width:160px; padding:6px 8px; border-radius:6px; border:1px solid #93c5fd; background:#f8fafc; font-family:inherit; font-size:0.85rem; cursor:pointer;">
                             ${opcoesMidiaHTML}
                         </select>
                         <button type="button" onclick="cobelCarregarMidiasGithub(true)" title="Atualizar lista de mídias do GitHub" style="padding:5px 9px; border-radius:6px; border:1px solid #cbd5e1; background:#ffffff; cursor:pointer; font-size:0.85rem; flex-shrink:0;">🔄</button>
