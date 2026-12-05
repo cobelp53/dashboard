@@ -1408,6 +1408,9 @@ function cobelAbrirAba(evt, tabId) {
 
     if (tabId === 'tab-carrossel') {
         cobelCarregarMidiasGithub(false);
+    } else if (tabId === 'tab-midias') {
+        cobelCarregarMidiasGithub(false);
+        cobelRenderizarOrgMidias();
     }
 }
 
@@ -1450,6 +1453,8 @@ async function cobelCarregarMidiasGithub(forcar = false) {
                 name: it.name,
                 path: `imagens/${it.name}`,
                 previewUrl: it.download_url || `imagens/${it.name}`,
+                sha: it.sha || '',
+                size: Number(it.size) || 0,
                 isVideo: rxVideo.test(it.name)
             }))
             .sort((a, b) => a.name.localeCompare(b.name, 'pt-BR', { sensitivity: 'base' }));
@@ -1465,6 +1470,9 @@ async function cobelCarregarMidiasGithub(forcar = false) {
         cobelCarrosselRenderLista();
         if (document.getElementById('cobel-modal-midias')?.classList.contains('aberto')) {
             cobelRenderizarGradeMidias();
+        }
+        if (document.getElementById('tab-midias')?.classList.contains('active')) {
+            cobelRenderizarOrgMidias();
         }
     } catch (err) {
         console.warn('Não foi possível listar pasta imagens/ do GitHub:', err);
@@ -1598,6 +1606,281 @@ document.addEventListener('keydown', (e) => {
         cobelFecharGaleriaMidias();
     }
 });
+
+// ============================================================================
+// 🗂️ ABA ORGANIZAR MÍDIAS (UPLOAD, RENOMEAR E EXCLUIR NA PASTA imagens/)
+// ============================================================================
+let cobelOrgFiltroTipo = 'todos';
+
+function cobelObterCredenciaisGithubAdmin() {
+    const owner = (document.getElementById('cfg-gh-owner')?.value || CONFIG_GLOBAL.github?.owner || 'cobelp53').trim();
+    const repo = (document.getElementById('cfg-gh-repo')?.value || CONFIG_GLOBAL.github?.repo || 'dashboard').trim();
+    const branch = (document.getElementById('cfg-gh-branch')?.value || CONFIG_GLOBAL.github?.branch || 'main').trim();
+    const token = (document.getElementById('cfg-gh-token')?.value || localStorage.getItem('cobel_github_token') || '').trim();
+    return { owner, repo, branch, token };
+}
+
+function cobelMostrarStatusGlobal(bg, color, border, texto) {
+    const statusDiv = document.getElementById('cobel-status-global');
+    if (!statusDiv) return;
+    if (!texto) {
+        statusDiv.style.display = 'none';
+        return;
+    }
+    statusDiv.style.display = 'block';
+    statusDiv.style.background = bg;
+    statusDiv.style.color = color;
+    statusDiv.style.borderLeft = `4px solid ${border}`;
+    statusDiv.innerText = texto;
+}
+
+function cobelFormatarTamanhoBytes(bytes) {
+    if (!bytes || bytes <= 0) return '';
+    if (bytes < 1024) return `${bytes} B`;
+    if (bytes < 1024 * 1024) return `${(bytes / 1024).toFixed(0)} KB`;
+    return `${(bytes / (1024 * 1024)).toFixed(2).replace('.', ',')} MB`;
+}
+
+function cobelMidiaEmUsoNosCarrosseis(path) {
+    const lista1 = Array.isArray(imagensCarrossel) ? imagensCarrossel : [];
+    const lista2 = Array.isArray(imagensCarrossel2) ? imagensCarrossel2 : [];
+    const c1 = lista1.some(s => (s.url || '').trim() === path);
+    const c2 = lista2.some(s => (s.url || '').trim() === path);
+    if (c1 && c2) return 'Carrossel 1 e 2';
+    if (c1) return 'Carrossel 1';
+    if (c2) return 'Carrossel 2';
+    return '';
+}
+
+function cobelFiltrarOrgMidias(tipo) {
+    cobelOrgFiltroTipo = tipo;
+    document.querySelectorAll('.cobel-org-filtro-btn').forEach(btn => {
+        btn.classList.toggle('active', btn.dataset.tipo === tipo);
+    });
+    cobelRenderizarOrgMidias();
+}
+
+function cobelRenderizarOrgMidias() {
+    const gridEl = document.getElementById('cobel-org-midias-grid');
+    const statusEl = document.getElementById('cobel-org-midias-status');
+    if (!gridEl) return;
+
+    if (!cobelMidiasGithubCarregado && cobelMidiasGithubCarregando) {
+        gridEl.innerHTML = `<div style="grid-column:1/-1; text-align:center; padding:32px; color:#475569; font-weight:600;">⏳ Carregando mídias da pasta imagens/ no GitHub...</div>`;
+        return;
+    }
+
+    const busca = (document.getElementById('cobel-org-busca')?.value || '').trim().toLowerCase();
+    const filtrados = cobelMidiasGithubCache.filter(m => {
+        if (cobelOrgFiltroTipo === 'imagem' && m.isVideo) return false;
+        if (cobelOrgFiltroTipo === 'video' && !m.isVideo) return false;
+        if (busca && !m.name.toLowerCase().includes(busca)) return false;
+        return true;
+    });
+
+    if (statusEl) {
+        statusEl.textContent = `📁 Exibindo ${filtrados.length} de ${cobelMidiasGithubCache.length} arquivo(s) na pasta imagens/ do GitHub.`;
+    }
+
+    if (filtrados.length === 0) {
+        gridEl.innerHTML = `<div style="grid-column:1/-1; text-align:center; padding:32px; color:#64748b;">Nenhum arquivo encontrado.</div>`;
+        return;
+    }
+
+    gridEl.innerHTML = filtrados.map(m => {
+        const uso = cobelMidiaEmUsoNosCarrosseis(m.path);
+        const safePath = m.path.replace(/'/g, "\\'");
+        const thumbHTML = m.isVideo
+            ? `<video src="${m.previewUrl}" muted playsinline preload="metadata"></video><span class="cobel-galeria-tag">🎬 VÍDEO</span>`
+            : `<img src="${m.previewUrl}" alt="${m.name}" loading="lazy"><span class="cobel-galeria-tag">🖼️ IMG</span>`;
+        const usoBadge = uso ? `<span class="cobel-galeria-tag-atual" title="Em uso em: ${uso}">Em uso</span>` : '';
+        const tamStr = cobelFormatarTamanhoBytes(m.size);
+
+        return `
+            <div class="cobel-org-midia-card">
+                <div class="cobel-galeria-thumb">
+                    ${thumbHTML}
+                    ${usoBadge}
+                </div>
+                <div class="cobel-org-midia-meta">
+                    <div class="cobel-org-midia-nome" title="${m.path}">${m.name}</div>
+                    <div class="cobel-org-midia-tam">${tamStr}${uso ? ` • ${uso}` : ''}</div>
+                </div>
+                <div class="cobel-org-midia-acoes">
+                    <button type="button" class="cobel-org-btn-renomear" onclick="cobelOrgRenomearMidia('${safePath}')">✏️ Renomear</button>
+                    <button type="button" class="cobel-org-btn-excluir" onclick="cobelOrgExcluirMidia('${safePath}')">🗑️ Excluir</button>
+                </div>
+            </div>
+        `;
+    }).join('');
+}
+
+async function cobelGitDeleteFile(owner, repo, branch, token, path, sha, message) {
+    const url = `https://api.github.com/repos/${owner}/${repo}/contents/${path}`;
+    const res = await fetch(url, {
+        method: 'DELETE',
+        headers: {
+            'Authorization': `token ${token}`,
+            'Content-Type': 'application/json',
+            'Accept': 'application/vnd.github.v3+json'
+        },
+        body: JSON.stringify({ message, sha, branch })
+    });
+    if (!res.ok) {
+        const errText = await res.text();
+        throw new Error(`Erro ao excluir no GitHub (${res.status}): ${errText}`);
+    }
+    return await res.json();
+}
+
+async function cobelOrgUploadMidias(inputEl) {
+    const files = Array.from(inputEl?.files || []);
+    if (files.length === 0) return;
+
+    const { owner, repo, branch, token } = cobelObterCredenciaisGithubAdmin();
+    if (!token) {
+        alert('⚠️ Configure seu Token de Acesso Pessoal (PAT) na aba "🐙 Integração GitHub" antes de enviar mídias.');
+        inputEl.value = '';
+        return;
+    }
+
+    let enviados = 0;
+    try {
+        for (let i = 0; i < files.length; i++) {
+            const file = files[i];
+            const safeName = file.name.replace(/[^a-zA-Z0-9.\-_]/g, '_');
+            const path = `imagens/${safeName}`;
+            cobelMostrarStatusGlobal('#dbeafe', '#1e40af', '#3b82f6', `⏳ Enviando (${i + 1}/${files.length}): ${safeName}...`);
+
+            const base64Content = await new Promise((resolve, reject) => {
+                const reader = new FileReader();
+                reader.onload = () => resolve(String(reader.result || '').split(',')[1] || '');
+                reader.onerror = () => reject(new Error(`Falha ao ler ${file.name}`));
+                reader.readAsDataURL(file);
+            });
+
+            await cobelGitCommitFile(owner, repo, branch, token, path, base64Content, `media: upload de ${safeName} via Organizar Mídias`);
+            enviados++;
+        }
+        cobelMostrarStatusGlobal('#dcfce7', '#166534', '#22c55e', `✅ ${enviados} arquivo(s) enviado(s) com sucesso para imagens/ no GitHub!`);
+        await cobelCarregarMidiasGithub(true);
+    } catch (err) {
+        console.error('Erro no upload em Organizar Mídias:', err);
+        alert(`❌ Falha ao enviar mídia: ${err.message}`);
+        cobelMostrarStatusGlobal('', '', '', '');
+    } finally {
+        inputEl.value = '';
+    }
+}
+
+async function cobelOrgRenomearMidia(oldPath) {
+    const { owner, repo, branch, token } = cobelObterCredenciaisGithubAdmin();
+    if (!token) {
+        alert('⚠️ Configure seu Token de Acesso Pessoal (PAT) na aba "🐙 Integração GitHub" antes de renomear mídias.');
+        return;
+    }
+
+    const item = cobelMidiasGithubCache.find(m => m.path === oldPath);
+    if (!item || !item.sha) {
+        alert('⚠️ Atualize a lista de mídias primeiro.');
+        return;
+    }
+
+    const extMatch = item.name.match(/(\.[^.]+)$/);
+    const extOriginal = extMatch ? extMatch[1] : '';
+    const novoNomeDigitado = prompt(`Digite o novo nome para o arquivo "${item.name}":`, item.name);
+    if (!novoNomeDigitado || !novoNomeDigitado.trim()) return;
+
+    let novoNomeLimpo = novoNomeDigitado.trim().replace(/[^a-zA-Z0-9.\-_]/g, '_');
+    if (extOriginal && !/\.[^.]+$/.test(novoNomeLimpo)) {
+        novoNomeLimpo += extOriginal;
+    }
+    const newPath = `imagens/${novoNomeLimpo}`;
+    if (newPath === oldPath) return;
+
+    if (cobelMidiasGithubCache.some(m => m.path.toLowerCase() === newPath.toLowerCase())) {
+        alert(`⚠️ Já existe um arquivo chamado "${novoNomeLimpo}" na pasta imagens/. Escolha outro nome.`);
+        return;
+    }
+
+    try {
+        cobelMostrarStatusGlobal('#dbeafe', '#1e40af', '#3b82f6', `⏳ Renomeando ${item.name} → ${novoNomeLimpo} no GitHub...`);
+
+        // 1. Baixa o conteúdo em base64 via Git Blobs API (funciona até para arquivos > 1 MB!)
+        const blobRes = await fetch(`https://api.github.com/repos/${owner}/${repo}/git/blobs/${item.sha}`, {
+            headers: {
+                'Authorization': `token ${token}`,
+                'Accept': 'application/vnd.github.v3+json'
+            }
+        });
+        if (!blobRes.ok) throw new Error(`Não foi possível ler o arquivo no GitHub (HTTP ${blobRes.status})`);
+        const blobData = await blobRes.json();
+        const base64Content = String(blobData.content || '').replace(/\s/g, '');
+        if (!base64Content) throw new Error('Conteúdo do arquivo vazio ao ler blob.');
+
+        // 2. Cria o arquivo com o novo nome
+        await cobelGitCommitFile(owner, repo, branch, token, newPath, base64Content, `media: renomear ${item.name} para ${novoNomeLimpo}`);
+
+        // 3. Remove o arquivo antigo
+        await cobelGitDeleteFile(owner, repo, branch, token, oldPath, item.sha, `media: remover nome antigo ${item.name} apos renomear`);
+
+        // 4. Se estava em uso em algum slide do Carrossel 1 ou 2, atualiza automaticamente e salva config.json
+        let atualizouSlides = false;
+        [imagensCarrossel, imagensCarrossel2].forEach(lista => {
+            if (!Array.isArray(lista)) return;
+            lista.forEach(s => {
+                if ((s.url || '').trim() === oldPath) {
+                    s.url = newPath;
+                    atualizouSlides = true;
+                }
+            });
+        });
+
+        await cobelCarregarMidiasGithub(true);
+        if (atualizouSlides) {
+            cobelCarrosselRenderLista();
+            await cobelSalvarConfiguracaoCompleta();
+            cobelMostrarStatusGlobal('#dcfce7', '#166534', '#22c55e', `✅ Renomeado para "${novoNomeLimpo}" e slides atualizados automaticamente!`);
+        } else {
+            cobelMostrarStatusGlobal('#dcfce7', '#166534', '#22c55e', `✅ Arquivo renomeado para "${novoNomeLimpo}" com sucesso!`);
+        }
+    } catch (err) {
+        console.error('Erro ao renomear mídia:', err);
+        alert(`❌ Erro ao renomear mídia: ${err.message}`);
+        cobelMostrarStatusGlobal('', '', '', '');
+    }
+}
+
+async function cobelOrgExcluirMidia(path) {
+    const { owner, repo, branch, token } = cobelObterCredenciaisGithubAdmin();
+    if (!token) {
+        alert('⚠️ Configure seu Token de Acesso Pessoal (PAT) na aba "🐙 Integração GitHub" antes de excluir mídias.');
+        return;
+    }
+
+    const item = cobelMidiasGithubCache.find(m => m.path === path);
+    if (!item || !item.sha) {
+        alert('⚠️ Atualize a lista de mídias primeiro.');
+        return;
+    }
+
+    const uso = cobelMidiaEmUsoNosCarrosseis(path);
+    const avisoUso = uso ? `\n\n⚠️ ATENÇÃO: Este arquivo está atualmente em uso no ${uso}!` : '';
+    if (!confirm(`Deseja excluir permanentemente "${item.name}" da pasta imagens/ no GitHub?${avisoUso}`)) {
+        return;
+    }
+
+    try {
+        cobelMostrarStatusGlobal('#fef2f2', '#991b1b', '#ef4444', `⏳ Excluindo ${item.name} do GitHub...`);
+        await cobelGitDeleteFile(owner, repo, branch, token, path, item.sha, `media: excluir ${item.name} via Organizar Mídias`);
+        await cobelCarregarMidiasGithub(true);
+        cobelMostrarStatusGlobal('#dcfce7', '#166534', '#22c55e', `✅ Arquivo "${item.name}" excluído do GitHub!`);
+    } catch (err) {
+        console.error('Erro ao excluir mídia:', err);
+        alert(`❌ Erro ao excluir mídia: ${err.message}`);
+        cobelMostrarStatusGlobal('', '', '', '');
+    }
+}
 
 /**
  * Preenche todos os campos do formulário administrativo com a configuração ativa

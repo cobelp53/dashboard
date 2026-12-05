@@ -4196,6 +4196,91 @@ section h2 {
     cursor: not-allowed;
 }
 
+/* ==========================================================================
+   🗂️ ABA ORGANIZAR MÍDIAS (EXPLORER NO PAINEL ADMIN)
+   ========================================================================== */
+.cobel-org-midias-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(185px, 1fr));
+    gap: 14px;
+}
+
+.cobel-org-midia-card {
+    background: #ffffff;
+    border: 1.5px solid #e2e8f0;
+    border-radius: 10px;
+    overflow: hidden;
+    display: flex;
+    flex-direction: column;
+    box-shadow: 0 2px 8px rgba(15, 23, 42, 0.06);
+    transition: border-color 0.15s ease, box-shadow 0.15s ease;
+}
+
+.cobel-org-midia-card:hover {
+    border-color: #93c5fd;
+    box-shadow: 0 6px 16px rgba(2, 132, 199, 0.14);
+}
+
+.cobel-org-midia-meta {
+    padding: 8px 10px 6px;
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    gap: 3px;
+}
+
+.cobel-org-midia-nome {
+    font-size: 0.8rem;
+    font-weight: 700;
+    color: #0f172a;
+    word-break: break-word;
+    line-height: 1.25;
+}
+
+.cobel-org-midia-tam {
+    font-size: 0.72rem;
+    color: #64748b;
+}
+
+.cobel-org-midia-acoes {
+    display: flex;
+    gap: 6px;
+    padding: 8px 10px 10px;
+    border-top: 1px solid #f1f5f9;
+}
+
+.cobel-org-btn-renomear,
+.cobel-org-btn-excluir {
+    flex: 1;
+    padding: 6px 8px;
+    border-radius: 6px;
+    font-size: 0.76rem;
+    font-weight: 700;
+    cursor: pointer;
+    border: 1px solid transparent;
+    transition: background 0.15s ease;
+}
+
+.cobel-org-btn-renomear {
+    background: #eff6ff;
+    color: #0369a1;
+    border-color: #bfdbfe;
+}
+
+.cobel-org-btn-renomear:hover {
+    background: #dbeafe;
+}
+
+.cobel-org-btn-excluir {
+    background: #fef2f2;
+    color: #b91c1c;
+    border-color: #fecaca;
+}
+
+.cobel-org-btn-excluir:hover {
+    background: #fee2e2;
+}
+
 .cobel-galeria-thumb {
     position: relative;
     width: 100%;
