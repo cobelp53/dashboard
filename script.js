@@ -1405,6 +1405,71 @@ function cobelAbrirAba(evt, tabId) {
     const tabElement = document.getElementById(tabId);
     if (tabElement) tabElement.classList.add('active');
     if (evt) evt.currentTarget.classList.add('active');
+
+    if (tabId === 'tab-carrossel') {
+        cobelCarregarMidiasGithub(false);
+    }
+}
+
+let cobelMidiasGithubCache = [];
+let cobelMidiasGithubCarregado = false;
+let cobelMidiasGithubCarregando = false;
+
+/**
+ * Busca a lista real de arquivos de mídia da pasta imagens/ no GitHub (via GET)
+ * para popular o seletor de mídias nos cards do Carrossel Admin
+ */
+async function cobelCarregarMidiasGithub(forcar = false) {
+    if (cobelMidiasGithubCarregando) return;
+    if (cobelMidiasGithubCarregado && !forcar) return;
+
+    const owner = (document.getElementById('cfg-gh-owner')?.value || CONFIG_GLOBAL.github?.owner || 'cobelp53').trim();
+    const repo = (document.getElementById('cfg-gh-repo')?.value || CONFIG_GLOBAL.github?.repo || 'dashboard').trim();
+    const branch = (document.getElementById('cfg-gh-branch')?.value || CONFIG_GLOBAL.github?.branch || 'main').trim();
+    const token = (document.getElementById('cfg-gh-token')?.value || localStorage.getItem('cobel_github_token') || '').trim();
+    const statusEl = document.getElementById('cobel-midias-github-status');
+
+    cobelMidiasGithubCarregando = true;
+    if (statusEl) statusEl.textContent = '⏳ Buscando lista de mídias na pasta imagens/ do GitHub...';
+
+    try {
+        const headers = { 'Accept': 'application/vnd.github.v3+json' };
+        if (token) headers['Authorization'] = `token ${token}`;
+        const url = `https://api.github.com/repos/${owner}/${repo}/contents/imagens?ref=${encodeURIComponent(branch)}&_cb=${Date.now()}`;
+        const resp = await fetch(url, { headers, cache: 'no-store' });
+        if (!resp.ok) throw new Error(`HTTP ${resp.status}`);
+        const itens = await resp.json();
+        if (!Array.isArray(itens)) throw new Error('Resposta inesperada do GitHub.');
+
+        const rxMidia = /\.(jpg|jpeg|png|gif|webp|svg|mp4|webm|ogg|mov)$/i;
+        const rxVideo = /\.(mp4|webm|ogg|mov)$/i;
+
+        cobelMidiasGithubCache = itens
+            .filter(it => it && it.type === 'file' && rxMidia.test(it.name))
+            .map(it => ({
+                name: it.name,
+                path: `imagens/${it.name}`,
+                isVideo: rxVideo.test(it.name)
+            }))
+            .sort((a, b) => a.name.localeCompare(b.name, 'pt-BR', { sensitivity: 'base' }));
+
+        cobelMidiasGithubCarregado = true;
+        if (statusEl) {
+            statusEl.textContent = `✅ ${cobelMidiasGithubCache.length} arquivo(s) de mídia carregado(s) da pasta imagens/ no GitHub.`;
+        }
+        // Preserva edições atuais em tela antes de re-renderizar os seletores
+        if (document.querySelectorAll('#carrossel-lista-cards .cobel-carrossel-card').length > 0) {
+            cobelLerListasDaMemoriaHTML();
+        }
+        cobelCarrosselRenderLista();
+    } catch (err) {
+        console.warn('Não foi possível listar pasta imagens/ do GitHub:', err);
+        if (statusEl) {
+            statusEl.textContent = `⚠️ Não foi possível listar imagens/ no GitHub (${err.message}). Você ainda pode digitar o caminho manualmente.`;
+        }
+    } finally {
+        cobelMidiasGithubCarregando = false;
+    }
 }
 
 /**
@@ -1635,9 +1700,28 @@ function cobelCarrosselRenderLista() {
                 </div>
             `;
         } else {
+            const urlAtual = (item.url || '').trim();
+            const opcoesMidiaHTML = cobelMidiasGithubCache.length > 0
+                ? `<option value="">-- Escolha um arquivo da pasta imagens/ --</option>` +
+                  cobelMidiasGithubCache.map(m => {
+                      const icone = m.isVideo ? '🎬' : '🖼️';
+                      const sel = m.path === urlAtual ? 'selected' : '';
+                      return `<option value="${m.path}" ${sel}>${icone} ${m.name}</option>`;
+                  }).join('')
+                : `<option value="">⏳ Carregando lista do GitHub (clique em 🔄 se demorar)...</option>`;
+
             fieldsHTML = `
                 <div class="cobel-form-grupo" style="margin-bottom:8px;">
-                    <label style="font-size:0.8rem;">Caminho da mídia no GitHub (ex: imagens/sua_foto.jpg):</label>
+                    <label style="font-size:0.8rem; font-weight:bold; color: var(--petro-azul);">📂 Selecionar mídia do GitHub (pasta imagens/):</label>
+                    <div style="display:flex; gap:6px; width:100%; align-items:center;">
+                        <select onchange="if(this.value) cobelCarrosselAtualizarUrl(${index}, this.value)" style="flex:1; padding:6px 8px; border-radius:6px; border:1px solid #93c5fd; background:#f8fafc; font-family:inherit; font-size:0.85rem; cursor:pointer;">
+                            ${opcoesMidiaHTML}
+                        </select>
+                        <button type="button" onclick="cobelCarregarMidiasGithub(true)" title="Atualizar lista de mídias do GitHub" style="padding:5px 9px; border-radius:6px; border:1px solid #cbd5e1; background:#ffffff; cursor:pointer; font-size:0.85rem; flex-shrink:0;">🔄</button>
+                    </div>
+                </div>
+                <div class="cobel-form-grupo" style="margin-bottom:8px;">
+                    <label style="font-size:0.78rem; color: var(--texto-claro);">Caminho/URL da mídia (preenchido acima ou cole URL externa):</label>
                     <input type="text" class="carrossel-item-url" value="${item.url || ''}" placeholder="ex: imagens/foto.jpg" onchange="cobelCarrosselAtualizarUrl(${index}, this.value)">
                 </div>
                 <div class="cobel-form-grupo" style="margin-bottom:8px;">
@@ -2172,6 +2256,7 @@ async function cobelCarrosselFazerUpload(inputElement) {
 
             // 3. Salva a nova configuração com o slide adicionado no config.json do GitHub
             await cobelSalvarConfiguracaoCompleta();
+            cobelCarregarMidiasGithub(true);
 
             alert(`🎉 Sucesso! O arquivo ${safeName} foi enviado e adicionado ao carrossel.`);
         } catch (erro) {
