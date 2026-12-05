@@ -186,7 +186,7 @@
       "legenda": ""
     },
     {
-      "tempo": 4000,
+      "tempo": 6000,
       "visivel": true,
       "url": "imagens/buzinadeproa.jpg",
       "legenda": "Foto da semana"
@@ -213,13 +213,13 @@
     },
     {
       "visivel": true,
-      "url": "imagens/pordosol.MP4",
-      "legenda": "",
       "diasSemana": [
         "Seg",
         "Qua",
         "Sab"
-      ]
+      ],
+      "url": "imagens/pordosol.MP4",
+      "legenda": ""
     }
   ]
 }
