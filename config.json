@@ -157,17 +157,6 @@
       "legenda": ""
     },
     {
-      "tempo": 4000,
-      "visivel": false,
-      "url": "imagens/salajogos6.jpg",
-      "legenda": "A Sala de Jogos está ficando cada dia melhor."
-    },
-    {
-      "visivel": false,
-      "url": "imagens/karaoke.MP4",
-      "legenda": "Solte a voz! Karaokê todas as segundas às 19h no cinema."
-    },
-    {
       "tempo": 10000,
       "visivel": false,
       "titulo": "Bem-Estar e Lazer em Evolução",
@@ -212,7 +201,7 @@
     },
     {
       "tempo": 4000,
-      "visivel": false,
+      "visivel": true,
       "url": "imagens/plataformadefrentedia.jpg",
       "legenda": "Plataforma P53 - Produção atual: 45.975 bbl/dia e 1012 mil m3 de gás/dia"
     },
