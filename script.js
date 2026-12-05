@@ -660,15 +660,16 @@ function renderizarCarrossel() {
                 container.appendChild(img);
             }
         } else if (item.texto) {
-            // Slide de texto puro estilizado
+            // Slide de texto puro estilizado com auto-ajuste de fonte
             const div = document.createElement('div');
-            div.className = `slide-texto ${i === 0 ? 'ativa' : ''}`;
+            div.className = `slide-texto slide-texto-livre ${i === 0 ? 'ativa' : ''}`;
             div.innerHTML = (item.titulo ? `<h3>${item.titulo}</h3>` : '') + `<p>${item.texto}</p>`;
             container.appendChild(div);
         }
     });
     renderizarIndicadoresCarrossel();
     atualizarLegenda(0);
+    requestAnimationFrame(() => ajustarFonteSlidesTexto());
 
     // Se o primeiro slide for vídeo, inicia a reprodução do início
     const primeiroSlide = container.firstElementChild;
@@ -919,7 +920,7 @@ function renderizarCarrossel2() {
             }
         } else if (item.texto) {
             const div = document.createElement('div');
-            div.className = `slide-texto ${i === 0 ? 'ativa' : ''}`;
+            div.className = `slide-texto slide-texto-livre ${i === 0 ? 'ativa' : ''}`;
             div.innerHTML = (item.titulo ? `<h3>${item.titulo}</h3>` : '') + `<p>${item.texto}</p>`;
             container.appendChild(div);
         }
@@ -927,6 +928,7 @@ function renderizarCarrossel2() {
 
     renderizarIndicadoresCarrossel2();
     atualizarLegenda2(0);
+    requestAnimationFrame(() => ajustarFonteSlidesTexto());
 
     const primeiroSlide = container.firstElementChild;
     if (primeiroSlide && primeiroSlide.tagName === 'VIDEO') {
@@ -1419,6 +1421,71 @@ let cobelMidiasGithubCarregado = false;
 let cobelMidiasGithubCarregando = false;
 
 /**
+ * Ajusta automaticamente o tamanho da fonte de todos os banners de texto puro (.slide-texto-livre)
+ * para que textos curtos fiquem grandes/legíveis na TV e textos longos caibam 100% sem cortar.
+ */
+function ajustarFonteSlideTextoIndividual(slide) {
+    if (!slide) return;
+    const w = slide.clientWidth;
+    const h = slide.clientHeight;
+    if (w < 40 || h < 40) return;
+
+    const h3 = slide.querySelector('h3');
+    const p = slide.querySelector('p');
+    if (!h3 && !p) return;
+
+    // Tamanhos base proporcionais à largura do card
+    const baseH3 = Math.min(48, Math.max(20, w * 0.056));
+    const baseP = Math.min(34, Math.max(15, w * 0.036));
+
+    const aplicarEscala = (escala) => {
+        if (h3) {
+            h3.style.fontSize = `${Math.max(13, baseH3 * escala).toFixed(1)}px`;
+            h3.style.marginBottom = `${Math.max(4, Math.round(12 * escala))}px`;
+            h3.style.lineHeight = '1.2';
+        }
+        if (p) {
+            p.style.fontSize = `${Math.max(11, baseP * escala).toFixed(1)}px`;
+            p.style.lineHeight = escala < 0.65 ? '1.3' : '1.45';
+            p.style.margin = '0';
+        }
+    };
+
+    const cabe = () => (slide.scrollHeight <= slide.clientHeight + 2) && (slide.scrollWidth <= slide.clientWidth + 2);
+
+    // Tenta primeiro no tamanho cheio (1.0)
+    aplicarEscala(1.0);
+    if (cabe()) return;
+
+    // Busca binária rápida entre 0.30 e 1.0 para encontrar a maior fonte que cabe perfeitamente
+    let lo = 0.30;
+    let hi = 1.0;
+    let melhor = lo;
+    for (let step = 0; step < 10; step++) {
+        const mid = (lo + hi) / 2;
+        aplicarEscala(mid);
+        if (cabe()) {
+            melhor = mid;
+            lo = mid;
+        } else {
+            hi = mid;
+        }
+    }
+    aplicarEscala(melhor);
+}
+
+function ajustarFonteSlidesTexto() {
+    document.querySelectorAll('.slide-texto.slide-texto-livre').forEach(slide => {
+        ajustarFonteSlideTextoIndividual(slide);
+    });
+}
+
+window.addEventListener('resize', () => {
+    clearTimeout(window._cobelResizeTextoTimer);
+    window._cobelResizeTextoTimer = setTimeout(ajustarFonteSlidesTexto, 150);
+});
+
+/**
  * Busca a lista real de arquivos de mídia da pasta imagens/ no GitHub (via GET)
  * para popular o seletor de mídias nos cards do Carrossel Admin
  */
@@ -1426,10 +1493,7 @@ async function cobelCarregarMidiasGithub(forcar = false) {
     if (cobelMidiasGithubCarregando) return;
     if (cobelMidiasGithubCarregado && !forcar) return;
 
-    const owner = (document.getElementById('cfg-gh-owner')?.value || CONFIG_GLOBAL.github?.owner || 'cobelp53').trim();
-    const repo = (document.getElementById('cfg-gh-repo')?.value || CONFIG_GLOBAL.github?.repo || 'dashboard').trim();
-    const branch = (document.getElementById('cfg-gh-branch')?.value || CONFIG_GLOBAL.github?.branch || 'main').trim();
-    const token = (document.getElementById('cfg-gh-token')?.value || localStorage.getItem('cobel_github_token') || '').trim();
+    const { owner, repo, branch, token } = cobelObterCredenciaisGithubAdmin();
     const statusEl = document.getElementById('cobel-midias-github-status');
 
     cobelMidiasGithubCarregando = true;
@@ -1620,10 +1684,10 @@ document.addEventListener('keydown', (e) => {
 let cobelOrgFiltroTipo = 'todos';
 
 function cobelObterCredenciaisGithubAdmin() {
-    const owner = (document.getElementById('cfg-gh-owner')?.value || CONFIG_GLOBAL.github?.owner || 'cobelp53').trim();
-    const repo = (document.getElementById('cfg-gh-repo')?.value || CONFIG_GLOBAL.github?.repo || 'dashboard').trim();
-    const branch = (document.getElementById('cfg-gh-branch')?.value || CONFIG_GLOBAL.github?.branch || 'main').trim();
-    const token = (document.getElementById('cfg-gh-token')?.value || localStorage.getItem('cobel_github_token') || '').trim();
+    const owner = (document.getElementById('git-owner')?.value || CONFIG_GLOBAL.github?.owner || 'cobelp53').trim();
+    const repo = (document.getElementById('git-repo')?.value || CONFIG_GLOBAL.github?.repo || 'dashboard').trim();
+    const branch = (document.getElementById('git-branch')?.value || CONFIG_GLOBAL.github?.branch || 'main').trim();
+    const token = (document.getElementById('git-token')?.value || localStorage.getItem('cobel_git_token') || '').trim();
     return { owner, repo, branch, token };
 }
 

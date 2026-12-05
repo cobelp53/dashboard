@@ -421,6 +421,19 @@ section h2 {
     max-width: 90%;
 }
 
+.slide-texto.slide-texto-livre {
+    box-sizing: border-box;
+    padding: 1.4vw 1.8vw;
+    overflow: hidden;
+}
+
+.slide-texto.slide-texto-livre h3,
+.slide-texto.slide-texto-livre p {
+    max-width: 96%;
+    word-break: break-word;
+    overflow-wrap: break-word;
+}
+
 /* 🔹 LEGENDA (PC) */
 .legenda {
     flex-shrink: 0;
