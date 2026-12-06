@@ -107,6 +107,13 @@ let CONFIG_GLOBAL = {
     }
 };
 
+// 🍽️ Padrão preservado mesmo quando config.json sobrescreve CONFIG_GLOBAL
+const FILA_REFEITORIO_PADRAO = {
+    urlAppsScriptFila: "https://script.google.com/macros/s/AKfycbwyJ-nFmlA-it0NxffbCNDoYKhidkIxQxNV9Ne9HldtB4wxgx6HlkY4We3xmxiuvEr-vA/exec",
+    frequenciaAtualizacaoMs: 30000,
+    validadeMaximaSegundos: 600
+};
+
 // 🔹 DADOS DA ROTINA DIÁRIA (Exibida na coluna "Refeitório")
 let programacaoDia = [
     { hora: "05:00", atividade: "Café da manhã" },
@@ -2981,7 +2988,17 @@ async function buscarConfigJsonSemCache() {
 
 function aplicarConfiguracaoObjeto(config) {
     if (!config || typeof config !== 'object') return;
-    if (config.CONFIG_GLOBAL) CONFIG_GLOBAL = config.CONFIG_GLOBAL;
+    if (config.CONFIG_GLOBAL) {
+        const filaAnterior = (CONFIG_GLOBAL && CONFIG_GLOBAL.fila) || FILA_REFEITORIO_PADRAO;
+        CONFIG_GLOBAL = {
+            ...config.CONFIG_GLOBAL,
+            fila: {
+                ...FILA_REFEITORIO_PADRAO,
+                ...filaAnterior,
+                ...(config.CONFIG_GLOBAL.fila || {})
+            }
+        };
+    }
     if (config.programacaoDia) programacaoDia = config.programacaoDia;
     if (config.programacaoSemana) programacaoSemana = config.programacaoSemana;
     if (config.destaques) destaques = config.destaques;
@@ -4715,7 +4732,8 @@ document.addEventListener('DOMContentLoaded', async () => {
 
     // 2.1 Status ao vivo da Fila do Refeitório (somente GET + fallback local de teste)
     atualizarStatusFilaRefeitorio();
-    setInterval(atualizarStatusFilaRefeitorio, CONFIG_GLOBAL.fila.frequenciaAtualizacaoMs);
+    const freqFilaMs = (CONFIG_GLOBAL && CONFIG_GLOBAL.fila && CONFIG_GLOBAL.fila.frequenciaAtualizacaoMs) || FILA_REFEITORIO_PADRAO.frequenciaAtualizacaoMs;
+    setInterval(atualizarStatusFilaRefeitorio, freqFilaMs);
     window.addEventListener('storage', (ev) => {
         if (ev.key === 'cobel_fila_local_teste') {
             atualizarStatusFilaRefeitorio();
@@ -4785,7 +4803,7 @@ function renderizarBadgeFilaRefeitorio(dados) {
 }
 
 async function atualizarStatusFilaRefeitorio() {
-    const urlConfig = (CONFIG_GLOBAL.fila && CONFIG_GLOBAL.fila.urlAppsScriptFila) || '';
+    const urlConfig = (CONFIG_GLOBAL && CONFIG_GLOBAL.fila && CONFIG_GLOBAL.fila.urlAppsScriptFila) || FILA_REFEITORIO_PADRAO.urlAppsScriptFila;
     const urlLocal = (() => {
         try { return localStorage.getItem('cobel_fila_apps_script_url') || ''; } catch (e) { return ''; }
     })();
