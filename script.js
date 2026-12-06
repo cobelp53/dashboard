@@ -101,7 +101,7 @@ let CONFIG_GLOBAL = {
 
     // 🍽️ Monitoramento local da Fila do Refeitório (contagem 0-10 e 10+, somente GET)
     fila: {
-        urlAppsScriptFila: "",
+        urlAppsScriptFila: "https://script.google.com/macros/s/AKfycbwyJ-nFmlA-it0NxffbCNDoYKhidkIxQxNV9Ne9HldtB4wxgx6HlkY4We3xmxiuvEr-vA/exec",
         frequenciaAtualizacaoMs: 30000,
         validadeMaximaSegundos: 600
     }

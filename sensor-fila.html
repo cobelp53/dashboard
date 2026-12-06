@@ -447,6 +447,7 @@
         const TAMANHO_JANELA_MEDIANA = 5;
         const STORAGE_URL_KEY = 'cobel_fila_apps_script_url';
         const STORAGE_LOCAL_DATA_KEY = 'cobel_fila_local_teste';
+        const URL_APPS_SCRIPT_PADRAO = 'https://script.google.com/macros/s/AKfycbwyJ-nFmlA-it0NxffbCNDoYKhidkIxQxNV9Ne9HldtB4wxgx6HlkY4We3xmxiuvEr-vA/exec';
 
         const videoEl = document.getElementById('webcam-video');
         const canvasEl = document.getElementById('overlay-canvas');
@@ -812,10 +813,10 @@
                 registrarLog('❌ Não foi possível carregar TensorFlow.js do CDN (cdn.jsdelivr.net).');
             }
 
-            const urlSalva = localStorage.getItem(STORAGE_URL_KEY) || '';
+            const urlSalva = localStorage.getItem(STORAGE_URL_KEY) || URL_APPS_SCRIPT_PADRAO;
             if (urlSalva) {
                 inputUrlScript.value = urlSalva;
-                setDiag('diag-sync', 'Configurada', 'warn');
+                setDiag('diag-sync', 'Pronta (GET)', 'ok');
             }
 
             listarCameras();
