@@ -5181,3 +5181,188 @@ section.col-votacao h2 {
         grid-template-columns: 1fr;
     }
 }
+
+/* =========================================================================
+   🎄 TEMA DE NATAL — PISCA-PISCA NAS BORDAS, CHAPÉU COBEL E NEVE SUTIL
+   ========================================================================= */
+.logo-cobel-wrapper {
+    position: relative;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+}
+
+.chapeu-natal-cobel {
+    display: none;
+    position: absolute;
+    top: -18px;
+    left: -10px;
+    width: clamp(36px, 3.2vw, 56px);
+    height: auto;
+    transform: rotate(-16deg);
+    filter: drop-shadow(0 3px 5px rgba(0, 0, 0, 0.5));
+    pointer-events: none;
+    z-index: 5;
+}
+
+body.tema-natal .chapeu-natal-cobel {
+    display: block;
+}
+
+body.tema-natal .topo {
+    box-shadow: 0 4px 20px rgba(220, 38, 38, 0.2), 0 0 18px rgba(250, 204, 21, 0.14) !important;
+}
+
+/* Quadro de pisca-piscas nas 4 bordas da tela */
+.natal-luzes-frame {
+    display: none;
+    position: fixed;
+    inset: 0;
+    pointer-events: none;
+    z-index: 900;
+}
+
+body.tema-natal .natal-luzes-frame {
+    display: block;
+}
+
+.natal-fio {
+    position: absolute;
+    display: flex;
+    justify-content: space-around;
+    align-items: center;
+}
+
+.natal-fio-topo {
+    top: 2px;
+    left: 12px;
+    right: 12px;
+    height: 14px;
+    border-top: 1.5px solid rgba(22, 101, 52, 0.55);
+}
+
+.natal-fio-base {
+    bottom: 2px;
+    left: 12px;
+    right: 12px;
+    height: 14px;
+    border-bottom: 1.5px solid rgba(22, 101, 52, 0.55);
+}
+
+.natal-fio-esq {
+    top: 20px;
+    bottom: 20px;
+    left: 2px;
+    width: 14px;
+    flex-direction: column;
+    border-left: 1.5px solid rgba(22, 101, 52, 0.55);
+}
+
+.natal-fio-dir {
+    top: 20px;
+    bottom: 20px;
+    right: 2px;
+    width: 14px;
+    flex-direction: column;
+    border-right: 1.5px solid rgba(22, 101, 52, 0.55);
+}
+
+.natal-lampada {
+    width: 8px;
+    height: 10px;
+    border-radius: 50% 50% 55% 55%;
+    animation: natalPiscar 1.8s ease-in-out infinite;
+    flex-shrink: 0;
+}
+
+.natal-fio-esq .natal-lampada,
+.natal-fio-dir .natal-lampada {
+    width: 10px;
+    height: 8px;
+}
+
+.natal-lampada.cor-vermelho {
+    background: #ff4d4f;
+    box-shadow: 0 0 8px 2px rgba(239, 68, 68, 0.85);
+}
+
+.natal-lampada.cor-dourado {
+    background: #fde047;
+    box-shadow: 0 0 8px 2px rgba(250, 204, 21, 0.85);
+}
+
+.natal-lampada.cor-verde {
+    background: #4ade80;
+    box-shadow: 0 0 8px 2px rgba(34, 197, 94, 0.85);
+}
+
+.natal-lampada.cor-azul {
+    background: #38bdf8;
+    box-shadow: 0 0 8px 2px rgba(56, 189, 248, 0.85);
+}
+
+@keyframes natalPiscar {
+    0%, 100% {
+        opacity: 1;
+        transform: scale(1.06);
+    }
+    50% {
+        opacity: 0.35;
+        transform: scale(0.86);
+    }
+}
+
+/* Neve sutil caindo em segundo plano */
+.natal-neve-layer {
+    display: none;
+    position: fixed;
+    inset: 0;
+    pointer-events: none;
+    overflow: hidden;
+    z-index: 899;
+}
+
+body.tema-natal .natal-neve-layer {
+    display: block;
+}
+
+.natal-floco {
+    position: absolute;
+    top: -24px;
+    color: #e0f2fe;
+    user-select: none;
+    animation-name: natalNeveCair;
+    animation-timing-function: linear;
+    animation-iteration-count: infinite;
+}
+
+@keyframes natalNeveCair {
+    0% {
+        transform: translate3d(0, -10px, 0) rotate(0deg);
+    }
+    50% {
+        transform: translate3d(16px, 50vh, 0) rotate(180deg);
+    }
+    100% {
+        transform: translate3d(-12px, 105vh, 0) rotate(360deg);
+    }
+}
+
+@media (max-width: 768px) {
+    .chapeu-natal-cobel {
+        top: -14px;
+        left: -7px;
+        width: 34px;
+    }
+
+    /* No celular mantém pisca-pisca no topo e base para não estreitar o conteúdo */
+    .natal-fio-esq,
+    .natal-fio-dir {
+        display: none;
+    }
+
+    .natal-lampada {
+        width: 6px;
+        height: 8px;
+    }
+}

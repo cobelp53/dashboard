@@ -2011,6 +2011,8 @@ async function cobelOrgExcluirMidia(path) {
  */
 function cobelPopulaFormularios() {
     // 1. Configurações Gerais
+    const chkTemaNatal = document.getElementById('cfg-temaNatal');
+    if (chkTemaNatal) chkTemaNatal.checked = CONFIG_GLOBAL.temaNatal !== false;
     document.getElementById('cfg-cabecalhoTitulo').value = CONFIG_GLOBAL.textos.cabecalhoTitulo || "";
     document.getElementById('cfg-cabecalhoSubtitulo').value = CONFIG_GLOBAL.textos.cabecalhoSubtitulo || "";
     document.getElementById('cfg-tituloProgramacao').value = CONFIG_GLOBAL.textos.tituloProgramacao || "";
@@ -2613,6 +2615,11 @@ async function cobelSalvarConfiguracaoCompleta() {
     cobelLerListasDaMemoriaHTML();
     
     // 2. Lê as configurações gerais dos inputs
+    const chkTemaNatal = document.getElementById('cfg-temaNatal');
+    if (chkTemaNatal) {
+        CONFIG_GLOBAL.temaNatal = chkTemaNatal.checked;
+        aplicarTemaNatal(CONFIG_GLOBAL.temaNatal);
+    }
     CONFIG_GLOBAL.textos.cabecalhoTitulo = document.getElementById('cfg-cabecalhoTitulo').value.trim();
     CONFIG_GLOBAL.textos.cabecalhoSubtitulo = document.getElementById('cfg-cabecalhoSubtitulo').value.trim();
     CONFIG_GLOBAL.textos.tituloProgramacao = document.getElementById('cfg-tituloProgramacao').value.trim();
@@ -3090,6 +3097,7 @@ async function verificarAtualizacaoConfig() {
             versaoMidiaCarrossel = Date.now();
 
             inicializarTextosInterface();
+            aplicarTemaNatal(CONFIG_GLOBAL.temaNatal !== false);
             renderizarProgramacao();
 
             clearTimeout(timerCarrossel);
@@ -4748,6 +4756,7 @@ document.addEventListener('DOMContentLoaded', async () => {
     // 1. Renderiza IMEDIATAMENTE toda a interface, programação e carrosséis
     // (não bloqueia a tela esperando APIs externas como Google Apps Script ou ESPN)
     inicializarTextosInterface();
+    aplicarTemaNatal(CONFIG_GLOBAL.temaNatal !== false);
     atualizarDataHora();
     setInterval(atualizarDataHora, CONFIG_GLOBAL.sistemas.frequenciaRelogioMs);
 
@@ -5264,4 +5273,63 @@ async function atualizarStatusFilaRefeitorio() {
     }
 
     renderizarBadgeFilaRefeitorio(null);
+}
+
+// =========================================================================
+// 🎄 TEMA DE NATAL (PISCA-PISCA NA TELA, CHAPÉU NA LOGO COBEL E NEVE SUTIL)
+// =========================================================================
+let natalDecoracaoConstruida = false;
+
+function construirDecoracaoNatal() {
+    if (natalDecoracaoConstruida) return;
+    natalDecoracaoConstruida = true;
+
+    const frame = document.getElementById('natal-luzes-frame');
+    if (frame) {
+        const cores = ['cor-vermelho', 'cor-dourado', 'cor-verde', 'cor-azul'];
+        const criarFio = (classeFio, qtd) => {
+            const fio = document.createElement('div');
+            fio.className = `natal-fio ${classeFio}`;
+            for (let i = 0; i < qtd; i++) {
+                const lamp = document.createElement('span');
+                const cor = cores[i % cores.length];
+                const delay = ((i % 4) * 0.45).toFixed(2);
+                lamp.className = `natal-lampada ${cor}`;
+                lamp.style.animationDelay = `${delay}s`;
+                fio.appendChild(lamp);
+            }
+            return fio;
+        };
+
+        frame.innerHTML = '';
+        frame.appendChild(criarFio('natal-fio-topo', 28));
+        frame.appendChild(criarFio('natal-fio-base', 28));
+        frame.appendChild(criarFio('natal-fio-esq', 14));
+        frame.appendChild(criarFio('natal-fio-dir', 14));
+    }
+
+    const neve = document.getElementById('natal-neve-layer');
+    if (neve) {
+        neve.innerHTML = '';
+        const totalFlocos = 18;
+        for (let i = 0; i < totalFlocos; i++) {
+            const floco = document.createElement('span');
+            floco.className = 'natal-floco';
+            floco.textContent = i % 3 === 0 ? '❄' : '•';
+            floco.style.left = `${((i * 5.7 + 2) % 98).toFixed(1)}%`;
+            floco.style.fontSize = i % 3 === 0 ? `${10 + (i % 4) * 3}px` : `${6 + (i % 3) * 2}px`;
+            floco.style.animationDuration = `${12 + (i % 6) * 2.5}s`;
+            floco.style.animationDelay = `${-(i * 1.4).toFixed(1)}s`;
+            floco.style.opacity = `${(0.22 + (i % 4) * 0.08).toFixed(2)}`;
+            neve.appendChild(floco);
+        }
+    }
+}
+
+function aplicarTemaNatal(ativo) {
+    const ligar = Boolean(ativo);
+    if (ligar) {
+        construirDecoracaoNatal();
+    }
+    document.body.classList.toggle('tema-natal', ligar);
 }

@@ -7,10 +7,14 @@
     <title>P53 - Painel de Notícias & Comunicações</title>
     <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
     <script src="https://cdn.jsdelivr.net/npm/chartjs-plugin-datalabels@2.0.0"></script>
-    <link rel="stylesheet" href="style.css?v=3.13">
+    <link rel="stylesheet" href="style.css?v=3.14">
 </head>
 
 <body>
+    <!-- 🎄 Decoração de Natal (ativada/desativada pelo Painel Admin) -->
+    <div id="natal-neve-layer" class="natal-neve-layer" aria-hidden="true"></div>
+    <div id="natal-luzes-frame" class="natal-luzes-frame" aria-hidden="true"></div>
+
     <div class="painel-container" id="cobel-painel-principal">
         <div class="topo">
             <a id="btn-voltar-interacao" href="https://cobelp53.github.io/interacao/" class="btn-voltar-interacao-mobile" aria-label="Voltar para a página principal">&#8592; Início</a>
@@ -47,7 +51,15 @@
 
             <div class="centro-titulo">
                 <div class="titulo-container-flex">
-                    <img src="imagens/logocobel_reduzido.png" alt="Logo Cobel" class="logo-cobel-topo">
+                    <div class="logo-cobel-wrapper">
+                        <img src="imagens/logocobel_reduzido.png" alt="Logo Cobel" class="logo-cobel-topo">
+                        <svg class="chapeu-natal-cobel" viewBox="0 0 120 90" aria-hidden="true">
+                            <path d="M18 66 C26 24, 62 6, 98 28 C82 32, 76 46, 82 64 Z" fill="#dc2626" stroke="#991b1b" stroke-width="2.5"/>
+                            <path d="M24 62 C36 32, 62 18, 92 28" fill="none" stroke="#ef4444" stroke-width="4" stroke-linecap="round" opacity="0.6"/>
+                            <rect x="10" y="58" width="76" height="17" rx="8.5" fill="#f8fafc" stroke="#e2e8f0" stroke-width="2"/>
+                            <circle cx="102" cy="31" r="10.5" fill="#f8fafc" stroke="#e2e8f0" stroke-width="2"/>
+                        </svg>
+                    </div>
                     <div class="titulo-texto">
                         <h1 id="cabecalho-titulo">COBEL - P53</h1>
                         <h2 id="cabecalho-subtitulo">COMISSÃO DE BEM ESTAR E LAZER</h2>
@@ -236,6 +248,15 @@
                 <!-- ABA: GERAIS -->
                 <div id="tab-geral" class="cobel-tab-conteudo active">
                     <h3>⚙️ Configurações Gerais de Texto e Links</h3>
+                    <div class="cobel-admin-card-acoes" style="margin-bottom: 16px; background: linear-gradient(135deg, rgba(220, 38, 38, 0.08), rgba(22, 163, 74, 0.08)); border: 1px solid rgba(220, 38, 38, 0.25);">
+                        <label style="display:flex; align-items:center; gap:10px; cursor:pointer; font-weight:700; color:#0f172a; margin:0;">
+                            <input type="checkbox" id="cfg-temaNatal" style="width:18px; height:18px; cursor:pointer;" onchange="aplicarTemaNatal(this.checked)">
+                            🎄 Ativar Tema de Natal (pisca-pisca nas bordas, chapéu de Papai Noel na logo COBEL e neve sutil)
+                        </label>
+                        <span style="display:block; margin-top:5px; font-size:0.8rem; color:#475569;">
+                            Salve as alterações no GitHub para ativar ou desativar em todas as TVs e celulares.
+                        </span>
+                    </div>
                     <div class="cobel-form-grupo">
                         <label>Título do Cabeçalho:</label>
                         <input type="text" id="cfg-cabecalhoTitulo">
@@ -571,7 +592,7 @@
         </div>
     </div>
 
-    <script src="script.js?v=3.21"></script>
+    <script src="script.js?v=3.22"></script>
 </body>
 
 </html>
