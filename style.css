@@ -4916,25 +4916,33 @@ section.col-votacao h2 {
 }
 
 /* =========================================================================
-   🍽️ BADGE AO VIVO — FILA DO REFEITÓRIO (CONTAGEM LOCAL 0-10 / 10+)
+   🍽️ BADGE AO VIVO — FILA DO REFEITÓRIO NO TOPO (AO LADO DA LOGO PETROBRAS)
    ========================================================================= */
+.topo .lado-esquerdo {
+    flex-direction: row !important;
+    align-items: center !important;
+    gap: 0.85vw;
+    flex-wrap: nowrap;
+}
+
 .fila-refeitorio-badge {
     display: flex;
     align-items: center;
     gap: 8px;
-    margin: 4px 0 8px 0;
-    padding: 6px 10px;
-    border-radius: 8px;
+    padding: 0.42vw 0.78vw;
+    border-radius: 10px;
     background: rgba(15, 23, 42, 0.72);
     border: 1px solid rgba(148, 163, 184, 0.25);
     border-left: 3px solid #22c55e;
-    font-size: 0.78rem;
+    font-size: clamp(0.72rem, 0.82vw, 0.92rem);
     line-height: 1.2;
+    box-shadow: 0 2px 10px rgba(0, 0, 0, 0.28);
+    max-width: 100%;
 }
 
 .fila-refeitorio-badge .fila-dot {
-    width: 8px;
-    height: 8px;
+    width: 9px;
+    height: 9px;
     border-radius: 50%;
     flex-shrink: 0;
     background: #22c55e;
@@ -4947,16 +4955,19 @@ section.col-votacao h2 {
     flex-direction: column;
     gap: 2px;
     min-width: 0;
+    text-align: left;
 }
 
 .fila-refeitorio-badge .fila-texto {
     font-weight: 700;
     color: #f8fafc;
+    white-space: nowrap;
 }
 
 .fila-refeitorio-badge .fila-tempo {
-    font-size: 0.68rem;
+    font-size: clamp(0.62rem, 0.68vw, 0.76rem);
     color: #94a3b8;
+    white-space: nowrap;
 }
 
 .fila-refeitorio-badge.nivel-livre {
@@ -4985,7 +4996,7 @@ section.col-votacao h2 {
 
 .fila-refeitorio-badge.nivel-lotada {
     border-left-color: #ef4444;
-    background: rgba(127, 29, 29, 0.32);
+    background: rgba(127, 29, 29, 0.42);
 }
 .fila-refeitorio-badge.nivel-lotada .fila-dot {
     background: #ef4444;
@@ -4998,13 +5009,33 @@ section.col-votacao h2 {
 }
 
 @media (max-width: 768px) {
+    /* Mantém a logo Petrobras oculta no mobile, mas permite exibir o badge da fila no topo */
+    .topo .lado-esquerdo {
+        display: flex !important;
+        justify-content: center !important;
+        width: 100% !important;
+        order: 3;
+        gap: 0;
+    }
+
+    .topo .lado-esquerdo .logo-area {
+        display: none !important;
+    }
+
     .fila-refeitorio-badge {
-        padding: 9px 12px;
-        font-size: 0.88rem;
-        margin: 6px 0 10px 0;
+        width: 100%;
+        justify-content: center;
+        padding: 9px 14px;
+        font-size: 0.9rem;
+        margin-top: 8px;
+    }
+
+    .fila-refeitorio-badge .fila-texto,
+    .fila-refeitorio-badge .fila-tempo {
+        white-space: normal;
     }
 
     .fila-refeitorio-badge .fila-tempo {
-        font-size: 0.75rem;
+        font-size: 0.76rem;
     }
 }

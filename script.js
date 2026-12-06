@@ -4779,8 +4779,8 @@ function renderizarBadgeFilaRefeitorio(dados) {
 
     const info = formatarTextoFilaDashboard(dados.acimaDe10 ? 11 : dados.count);
     badge.className = `fila-refeitorio-badge nivel-${dados.nivel || info.nivel}`;
-    textoEl.textContent = `Fila: ${dados.texto || info.texto}`;
-    tempoEl.textContent = formatarTempoRelativoFila(idadeSegundos);
+    textoEl.textContent = `🍽️ ${dados.texto || info.texto}`;
+    tempoEl.textContent = `Refeitório • ${formatarTempoRelativoFila(idadeSegundos)}`;
     badge.style.display = 'flex';
 }
 
