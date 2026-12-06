@@ -148,7 +148,6 @@
       "tempo": 3000,
       "visivel": true,
       "diasSemana": [
-        "Dom",
         "Seg",
         "Ter",
         "Qua"
@@ -188,12 +187,12 @@
     {
       "tempo": 6000,
       "visivel": true,
-      "url": "imagens/diadechurrasco.PNG",
-      "legenda": "",
       "dataFim": "2026-12-06 13:00",
       "diasSemana": [
         "Dom"
-      ]
+      ],
+      "url": "imagens/diadechurrasco.PNG",
+      "legenda": ""
     }
   ],
   "destaques2": [
