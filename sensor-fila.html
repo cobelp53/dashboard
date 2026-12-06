@@ -1,0 +1,825 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>COBEL P-53 — Sensor Local da Fila do Refeitório</title>
+    <script src="https://cdn.jsdelivr.net/npm/@tensorflow/tfjs@4.20.0/dist/tf.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/@tensorflow-models/coco-ssd@2.2.3/dist/coco-ssd.min.js"></script>
+    <style>
+        :root {
+            --bg: #0b1120;
+            --card: #111c33;
+            --card-border: rgba(148, 163, 184, 0.18);
+            --text: #f1f5f9;
+            --muted: #94a3b8;
+            --verde: #22c55e;
+            --amarelo: #eab308;
+            --laranja: #f97316;
+            --vermelho: #ef4444;
+            --azul: #38bdf8;
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+        }
+
+        body {
+            font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
+            background: radial-gradient(circle at top, #132242 0%, var(--bg) 65%);
+            color: var(--text);
+            min-height: 100vh;
+            padding: 20px;
+        }
+
+        .container {
+            max-width: 1080px;
+            margin: 0 auto;
+            display: flex;
+            flex-direction: column;
+            gap: 16px;
+        }
+
+        header {
+            display: flex;
+            flex-wrap: wrap;
+            justify-content: space-between;
+            align-items: center;
+            gap: 12px;
+            padding: 16px 20px;
+            background: var(--card);
+            border: 1px solid var(--card-border);
+            border-radius: 14px;
+        }
+
+        .titulo h1 {
+            font-size: 1.25rem;
+            color: #fdb913;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .titulo p {
+            font-size: 0.85rem;
+            color: var(--muted);
+            margin-top: 4px;
+        }
+
+        .aviso-privacidade {
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            padding: 8px 12px;
+            border-radius: 999px;
+            background: rgba(34, 197, 94, 0.12);
+            border: 1px solid rgba(34, 197, 94, 0.35);
+            color: #86efac;
+            font-size: 0.8rem;
+            font-weight: 600;
+        }
+
+        .grid {
+            display: grid;
+            grid-template-columns: 1.35fr 1fr;
+            gap: 16px;
+        }
+
+        @media (max-width: 860px) {
+            .grid {
+                grid-template-columns: 1fr;
+            }
+        }
+
+        .card {
+            background: var(--card);
+            border: 1px solid var(--card-border);
+            border-radius: 14px;
+            padding: 16px;
+            display: flex;
+            flex-direction: column;
+            gap: 14px;
+        }
+
+        .card h2 {
+            font-size: 0.95rem;
+            text-transform: uppercase;
+            letter-spacing: 0.05em;
+            color: var(--azul);
+            border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+            padding-bottom: 8px;
+        }
+
+        .video-stage {
+            position: relative;
+            width: 100%;
+            aspect-ratio: 16 / 9;
+            background: #020617;
+            border-radius: 10px;
+            overflow: hidden;
+            border: 1px solid rgba(255, 255, 255, 0.08);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .video-stage video,
+        .video-stage canvas {
+            position: absolute;
+            inset: 0;
+            width: 100%;
+            height: 100%;
+            object-fit: contain;
+        }
+
+        .video-stage.modo-economico video,
+        .video-stage.modo-economico canvas {
+            opacity: 0;
+            pointer-events: none;
+        }
+
+        .video-placeholder {
+            text-align: center;
+            color: var(--muted);
+            font-size: 0.9rem;
+            padding: 20px;
+            z-index: 1;
+        }
+
+        .controles-linha {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 10px;
+            align-items: center;
+        }
+
+        button {
+            cursor: pointer;
+            border: none;
+            border-radius: 8px;
+            padding: 10px 16px;
+            font-size: 0.9rem;
+            font-weight: 600;
+            transition: transform 0.12s ease, opacity 0.15s ease;
+        }
+
+        button:active {
+            transform: scale(0.98);
+        }
+
+        button:disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
+        }
+
+        .btn-primary {
+            background: #006837;
+            color: #fff;
+        }
+
+        .btn-primary:hover:not(:disabled) {
+            background: #008245;
+        }
+
+        .btn-danger {
+            background: #b91c1c;
+            color: #fff;
+        }
+
+        .btn-secondary {
+            background: rgba(148, 163, 184, 0.16);
+            color: var(--text);
+            border: 1px solid rgba(148, 163, 184, 0.25);
+        }
+
+        select, input[type="text"], input[type="number"] {
+            background: #0f172a;
+            color: var(--text);
+            border: 1px solid rgba(148, 163, 184, 0.3);
+            border-radius: 8px;
+            padding: 8px 10px;
+            font-size: 0.88rem;
+        }
+
+        select {
+            flex: 1;
+            min-width: 180px;
+        }
+
+        .resultado-box {
+            padding: 18px;
+            border-radius: 12px;
+            background: rgba(15, 23, 42, 0.8);
+            border: 1px solid rgba(148, 163, 184, 0.2);
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            text-align: center;
+            gap: 6px;
+        }
+
+        .resultado-numero {
+            font-size: 3.4rem;
+            font-weight: 800;
+            line-height: 1;
+        }
+
+        .resultado-texto {
+            font-size: 1.08rem;
+            font-weight: 700;
+        }
+
+        .resultado-sub {
+            font-size: 0.8rem;
+            color: var(--muted);
+        }
+
+        .nivel-livre { color: var(--verde); border-color: rgba(34, 197, 94, 0.45); }
+        .nivel-moderada { color: var(--amarelo); border-color: rgba(234, 179, 8, 0.45); }
+        .nivel-alta { color: var(--laranja); border-color: rgba(249, 115, 22, 0.45); }
+        .nivel-lotada { color: var(--vermelho); border-color: rgba(239, 68, 68, 0.5); }
+
+        .diagnostico-lista {
+            list-style: none;
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+            font-size: 0.86rem;
+        }
+
+        .diagnostico-lista li {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            gap: 10px;
+            padding: 8px 10px;
+            border-radius: 8px;
+            background: rgba(15, 23, 42, 0.65);
+            border: 1px solid rgba(255, 255, 255, 0.06);
+        }
+
+        .badge {
+            font-size: 0.76rem;
+            font-weight: 700;
+            padding: 3px 8px;
+            border-radius: 999px;
+            white-space: nowrap;
+        }
+
+        .badge-wait { background: rgba(148, 163, 184, 0.2); color: #cbd5e1; }
+        .badge-ok { background: rgba(34, 197, 94, 0.18); color: #86efac; }
+        .badge-err { background: rgba(239, 68, 68, 0.2); color: #fca5a5; }
+        .badge-warn { background: rgba(234, 179, 8, 0.2); color: #fde047; }
+
+        .campo {
+            display: flex;
+            flex-direction: column;
+            gap: 6px;
+            font-size: 0.84rem;
+        }
+
+        .campo label {
+            color: #cbd5e1;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .campo input[type="range"] {
+            width: 100%;
+            accent-color: #38bdf8;
+        }
+
+        .checkbox-row {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            font-size: 0.86rem;
+            color: #cbd5e1;
+            cursor: pointer;
+        }
+
+        .log-box {
+            background: #020617;
+            border: 1px solid rgba(148, 163, 184, 0.16);
+            border-radius: 8px;
+            padding: 10px;
+            font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+            font-size: 0.76rem;
+            color: #94a3b8;
+            max-height: 140px;
+            overflow-y: auto;
+            white-space: pre-wrap;
+        }
+
+        .footer-links {
+            display: flex;
+            justify-content: space-between;
+            flex-wrap: wrap;
+            gap: 10px;
+            font-size: 0.82rem;
+            color: var(--muted);
+        }
+
+        .footer-links a {
+            color: var(--azul);
+            text-decoration: none;
+        }
+
+        .footer-links a:hover {
+            text-decoration: underline;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <header>
+            <div class="titulo">
+                <h1>🍽️ COBEL P-53 — Sensor Local da Fila do Refeitório</h1>
+                <p>Conta aproximadamente de 0 a 10 pessoas (e indica "Acima de 10" quando passar do limite).</p>
+            </div>
+            <div class="aviso-privacidade">
+                🔒 100% Local — Nenhuma imagem sai deste PC
+            </div>
+        </header>
+
+        <div class="grid">
+            <!-- Coluna da Câmera e Controles -->
+            <section class="card">
+                <h2>📷 Prévia Local (Apenas nesta tela)</h2>
+
+                <div class="video-stage" id="video-stage">
+                    <div class="video-placeholder" id="video-placeholder">
+                        Clique em <strong>"Iniciar Sensor"</strong> para abrir a webcam e carregar o modelo de IA localmente.
+                    </div>
+                    <video id="webcam-video" playsinline muted autoplay></video>
+                    <canvas id="overlay-canvas"></canvas>
+                </div>
+
+                <div class="controles-linha">
+                    <select id="select-camera" title="Selecionar câmera">
+                        <option value="">Câmera padrão do computador</option>
+                    </select>
+                    <button type="button" id="btn-iniciar" class="btn-primary">▶ Iniciar Sensor</button>
+                    <button type="button" id="btn-parar" class="btn-danger" disabled>⏹ Parar</button>
+                </div>
+
+                <div class="controles-linha" style="justify-content: space-between;">
+                    <label class="checkbox-row">
+                        <input type="checkbox" id="chk-modo-economico">
+                        Modo econômico (ocultar prévia de vídeo após calibrar)
+                    </label>
+                    <select id="select-modelo" style="flex: 0 0 auto; min-width: 210px;" title="Modelo de detecção">
+                        <option value="lite_mobilenet_v2" selected>Modelo Rápido (lite_mobilenet_v2)</option>
+                        <option value="mobilenet_v2">Modelo Mais Preciso (mobilenet_v2)</option>
+                    </select>
+                </div>
+
+                <div class="campo">
+                    <label for="range-confianca">
+                        <span>Sensibilidade (confiança mínima para contar pessoa)</span>
+                        <strong id="valor-confianca">40%</strong>
+                    </label>
+                    <input type="range" id="range-confianca" min="20" max="75" step="5" value="40">
+                </div>
+
+                <div class="log-box" id="log-box">Aguardando inicialização...</div>
+            </section>
+
+            <!-- Coluna de Resultado, Diagnóstico e Envio GET -->
+            <section class="card">
+                <h2>📊 Leitura Atual da Fila</h2>
+
+                <div class="resultado-box nivel-livre" id="resultado-box">
+                    <div class="resultado-numero" id="resultado-numero">--</div>
+                    <div class="resultado-texto" id="resultado-texto">Sensor parado</div>
+                    <div class="resultado-sub" id="resultado-sub">Detecção instantânea: -- | Mediana (últimas 5): --</div>
+                </div>
+
+                <h2>🩺 Diagnóstico (Rede Corporativa)</h2>
+                <ul class="diagnostico-lista">
+                    <li>
+                        <span>1. Biblioteca TensorFlow.js</span>
+                        <span class="badge badge-wait" id="diag-tfjs">Verificando...</span>
+                    </li>
+                    <li>
+                        <span>2. Modelo IA (COCO-SSD)</span>
+                        <span class="badge badge-wait" id="diag-modelo">Aguardando</span>
+                    </li>
+                    <li>
+                        <span>3. Acesso à Webcam</span>
+                        <span class="badge badge-wait" id="diag-camera">Aguardando</span>
+                    </li>
+                    <li>
+                        <span>4. Sincronização Mobile (somente GET)</span>
+                        <span class="badge badge-wait" id="diag-sync">Não configurada</span>
+                    </li>
+                </ul>
+
+                <h2>📡 Envio para Versão Mobile (Somente GET)</h2>
+                <div class="campo">
+                    <label for="input-url-script">URL do Google Apps Script (Fila)</label>
+                    <input type="text" id="input-url-script" placeholder="https://script.google.com/macros/s/.../exec">
+                </div>
+
+                <div class="controles-linha">
+                    <label class="checkbox-row" style="flex: 1;">
+                        <input type="checkbox" id="chk-envio-auto" checked>
+                        Enviar a cada 15s (GET)
+                    </label>
+                    <button type="button" id="btn-testar-get" class="btn-secondary">Testar GET agora</button>
+                </div>
+            </section>
+        </div>
+
+        <div class="footer-links">
+            <span>Dica: os dados também são salvos localmente neste navegador para pré-visualização imediata no <a href="index.html" target="_blank">Dashboard Principal</a>.</span>
+            <span>Processamento local via TensorFlow.js + COCO-SSD (apenas classe <code>person</code>).</span>
+        </div>
+    </div>
+
+    <script>
+        const LIMITE_MAX_CONTAGEM = 10;
+        const INTERVALO_DETECCAO_MS = 2000;
+        const INTERVALO_ENVIO_MS = 15000;
+        const TAMANHO_JANELA_MEDIANA = 5;
+        const STORAGE_URL_KEY = 'cobel_fila_apps_script_url';
+        const STORAGE_LOCAL_DATA_KEY = 'cobel_fila_local_teste';
+
+        const videoEl = document.getElementById('webcam-video');
+        const canvasEl = document.getElementById('overlay-canvas');
+        const ctx = canvasEl.getContext('2d');
+        const videoStage = document.getElementById('video-stage');
+        const videoPlaceholder = document.getElementById('video-placeholder');
+        const selectCamera = document.getElementById('select-camera');
+        const selectModelo = document.getElementById('select-modelo');
+        const btnIniciar = document.getElementById('btn-iniciar');
+        const btnParar = document.getElementById('btn-parar');
+        const chkEconomico = document.getElementById('chk-modo-economico');
+        const rangeConfianca = document.getElementById('range-confianca');
+        const valorConfianca = document.getElementById('valor-confianca');
+        const inputUrlScript = document.getElementById('input-url-script');
+        const chkEnvioAuto = document.getElementById('chk-envio-auto');
+        const btnTestarGet = document.getElementById('btn-testar-get');
+        const logBox = document.getElementById('log-box');
+
+        const resultadoBox = document.getElementById('resultado-box');
+        const resultadoNumero = document.getElementById('resultado-numero');
+        const resultadoTexto = document.getElementById('resultado-texto');
+        const resultadoSub = document.getElementById('resultado-sub');
+
+        let modeloIA = null;
+        let modeloBaseCarregado = null;
+        let streamAtivo = null;
+        let timerDeteccao = null;
+        let timerEnvio = null;
+        let detectandoAgora = false;
+        let historicoLeituras = [];
+        let ultimaContagemSuavizada = 0;
+        let ultimaContagemInstantanea = 0;
+
+        function registrarLog(msg) {
+            const hora = new Date().toLocaleTimeString('pt-BR');
+            const linhas = logBox.textContent === 'Aguardando inicialização...' ? [] : logBox.textContent.split('\n');
+            linhas.unshift(`[${hora}] ${msg}`);
+            logBox.textContent = linhas.slice(0, 30).join('\n');
+        }
+
+        function setDiag(id, texto, tipo) {
+            const el = document.getElementById(id);
+            if (!el) return;
+            el.textContent = texto;
+            el.className = `badge badge-${tipo}`;
+        }
+
+        function formatarStatusFila(qtd) {
+            const acimaDe10 = qtd > LIMITE_MAX_CONTAGEM;
+            if (acimaDe10) {
+                return {
+                    numero: '10+',
+                    texto: 'Acima de 10 pessoas na fila',
+                    classe: 'nivel-lotada',
+                    nivel: 'lotada',
+                    acimaDe10: true
+                };
+            }
+            if (qtd === 0) {
+                return {
+                    numero: '0',
+                    texto: 'Sem fila no momento',
+                    classe: 'nivel-livre',
+                    nivel: 'livre',
+                    acimaDe10: false
+                };
+            }
+            if (qtd === 1) {
+                return {
+                    numero: '1',
+                    texto: '~1 pessoa na fila',
+                    classe: 'nivel-livre',
+                    nivel: 'livre',
+                    acimaDe10: false
+                };
+            }
+            if (qtd <= 3) {
+                return {
+                    numero: String(qtd),
+                    texto: `~${qtd} pessoas na fila`,
+                    classe: 'nivel-livre',
+                    nivel: 'livre',
+                    acimaDe10: false
+                };
+            }
+            if (qtd <= 7) {
+                return {
+                    numero: String(qtd),
+                    texto: `~${qtd} pessoas na fila`,
+                    classe: 'nivel-moderada',
+                    nivel: 'moderada',
+                    acimaDe10: false
+                };
+            }
+            return {
+                numero: String(qtd),
+                texto: `~${qtd} pessoas na fila`,
+                classe: 'nivel-alta',
+                nivel: 'alta',
+                acimaDe10: false
+            };
+        }
+
+        function calcularMediana(valores) {
+            if (!valores.length) return 0;
+            const ordenados = [...valores].sort((a, b) => a - b);
+            const meio = Math.floor(ordenados.length / 2);
+            return ordenados[meio];
+        }
+
+        function atualizarInterfaceContagem(instantanea, suavizada) {
+            const info = formatarStatusFila(suavizada);
+            resultadoBox.className = `resultado-box ${info.classe}`;
+            resultadoNumero.textContent = info.numero;
+            resultadoTexto.textContent = info.texto;
+            resultadoSub.textContent = `Detecção instantânea: ${instantanea} | Mediana (${historicoLeituras.length} leituras): ${suavizada > LIMITE_MAX_CONTAGEM ? '10+' : suavizada}`;
+
+            // Salva no localStorage para pré-visualização imediata no dashboard no mesmo navegador
+            try {
+                localStorage.setItem(STORAGE_LOCAL_DATA_KEY, JSON.stringify({
+                    count: Math.min(suavizada, LIMITE_MAX_CONTAGEM + 1),
+                    rawCount: suavizada,
+                    acimaDe10: info.acimaDe10,
+                    texto: info.texto,
+                    nivel: info.nivel,
+                    updatedAt: Date.now()
+                }));
+            } catch (e) {
+                // ignora erro de quota/privacidade do storage
+            }
+        }
+
+        async function listarCameras() {
+            if (!navigator.mediaDevices || !navigator.mediaDevices.enumerateDevices) return;
+            try {
+                const devices = await navigator.mediaDevices.enumerateDevices();
+                const cameras = devices.filter(d => d.kind === 'videoinput');
+                const selecionada = selectCamera.value;
+                selectCamera.innerHTML = '<option value="">Câmera padrão do computador</option>';
+                cameras.forEach((cam, idx) => {
+                    const opt = document.createElement('option');
+                    opt.value = cam.deviceId;
+                    opt.textContent = cam.label || `Webcam ${idx + 1}`;
+                    selectCamera.appendChild(opt);
+                });
+                if (selecionada) selectCamera.value = selecionada;
+            } catch (err) {
+                registrarLog(`Aviso ao listar câmeras: ${err.message}`);
+            }
+        }
+
+        async function iniciarCamera() {
+            if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+                setDiag('diag-camera', 'Indisponível', 'err');
+                throw new Error('Este navegador não suporta acesso à webcam (getUserMedia). Use HTTPS ou localhost.');
+            }
+            const deviceId = selectCamera.value;
+            const constraints = {
+                video: deviceId
+                    ? { deviceId: { exact: deviceId }, width: { ideal: 640 }, height: { ideal: 360 } }
+                    : { width: { ideal: 640 }, height: { ideal: 360 } },
+                audio: false
+            };
+
+            setDiag('diag-camera', 'Solicitando...', 'warn');
+            streamAtivo = await navigator.mediaDevices.getUserMedia(constraints);
+            videoEl.srcObject = streamAtivo;
+            await videoEl.play();
+
+            canvasEl.width = videoEl.videoWidth || 640;
+            canvasEl.height = videoEl.videoHeight || 360;
+            videoPlaceholder.style.display = 'none';
+            setDiag('diag-camera', `OK (${canvasEl.width}x${canvasEl.height})`, 'ok');
+            registrarLog(`Webcam ativa: ${canvasEl.width}x${canvasEl.height}`);
+            await listarCameras();
+        }
+
+        async function carregarModeloIA() {
+            if (typeof tf === 'undefined' || typeof cocoSsd === 'undefined') {
+                setDiag('diag-tfjs', 'Bloqueado/Erro', 'err');
+                setDiag('diag-modelo', 'Indisponível', 'err');
+                throw new Error('TensorFlow.js ou COCO-SSD não carregou (verifique bloqueio de CDN na rede).');
+            }
+
+            const baseEscolhida = selectModelo.value || 'lite_mobilenet_v2';
+            if (modeloIA && modeloBaseCarregado === baseEscolhida) {
+                setDiag('diag-modelo', `OK (${baseEscolhida})`, 'ok');
+                return modeloIA;
+            }
+
+            setDiag('diag-modelo', 'Baixando IA...', 'warn');
+            registrarLog(`Carregando modelo local COCO-SSD (${baseEscolhida})...`);
+            modeloIA = await cocoSsd.load({ base: baseEscolhida });
+            modeloBaseCarregado = baseEscolhida;
+            setDiag('diag-modelo', `OK (${baseEscolhida})`, 'ok');
+            registrarLog(`Modelo ${baseEscolhida} carregado com sucesso!`);
+            return modeloIA;
+        }
+
+        async function executarDeteccao() {
+            if (!modeloIA || !streamAtivo || detectandoAgora || videoEl.readyState < 2) return;
+            detectandoAgora = true;
+
+            try {
+                const limiar = Number(rangeConfianca.value) / 100;
+                const predicoes = await modeloIA.detect(videoEl, 25, limiar);
+                const pessoas = predicoes.filter(p => p.class === 'person' && p.score >= limiar);
+
+                ultimaContagemInstantanea = pessoas.length;
+                historicoLeituras.push(ultimaContagemInstantanea);
+                if (historicoLeituras.length > TAMANHO_JANELA_MEDIANA) {
+                    historicoLeituras.shift();
+                }
+                ultimaContagemSuavizada = calcularMediana(historicoLeituras);
+
+                atualizarInterfaceContagem(ultimaContagemInstantanea, ultimaContagemSuavizada);
+
+                // Desenha caixas apenas se não estiver em modo econômico
+                ctx.clearRect(0, 0, canvasEl.width, canvasEl.height);
+                if (!chkEconomico.checked) {
+                    pessoas.forEach((p, idx) => {
+                        const [x, y, w, h] = p.bbox;
+                        ctx.strokeStyle = '#22c55e';
+                        ctx.lineWidth = 3;
+                        ctx.strokeRect(x, y, w, h);
+
+                        const label = `#${idx + 1} (${Math.round(p.score * 100)}%)`;
+                        ctx.font = 'bold 14px Segoe UI, sans-serif';
+                        const textW = ctx.measureText(label).width;
+                        ctx.fillStyle = 'rgba(0, 104, 55, 0.85)';
+                        ctx.fillRect(x, Math.max(0, y - 22), textW + 10, 20);
+                        ctx.fillStyle = '#ffffff';
+                        ctx.fillText(label, x + 5, Math.max(15, y - 7));
+                    });
+                }
+            } catch (err) {
+                registrarLog(`Erro na detecção: ${err.message}`);
+            } finally {
+                detectandoAgora = false;
+            }
+        }
+
+        // Envio estritamente via GET (compatível com restrição DLP corporativa)
+        async function enviarContagemGet(manual = false) {
+            const urlBase = inputUrlScript.value.trim();
+            if (!urlBase) {
+                setDiag('diag-sync', 'URL vazia', 'wait');
+                if (manual) registrarLog('Informe a URL do Google Apps Script para testar o envio GET.');
+                return;
+            }
+            if (!urlBase.startsWith('https://script.google.com/')) {
+                setDiag('diag-sync', 'URL inválida', 'err');
+                if (manual) registrarLog('A URL deve começar com https://script.google.com/');
+                return;
+            }
+
+            const countParaEnvio = Math.min(ultimaContagemSuavizada, LIMITE_MAX_CONTAGEM + 1);
+            const sep = urlBase.includes('?') ? '&' : '?';
+            const urlFinal = `${urlBase}${sep}action=set&count=${encodeURIComponent(countParaEnvio)}&t=${Date.now()}`;
+
+            try {
+                setDiag('diag-sync', 'Enviando GET...', 'warn');
+                const resp = await fetch(urlFinal, { method: 'GET', cache: 'no-store' });
+                if (!resp.ok) throw new Error(`HTTP ${resp.status}`);
+                const hora = new Date().toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit', second: '2-digit' });
+                setDiag('diag-sync', `OK (${hora})`, 'ok');
+                if (manual) registrarLog(`Teste GET enviado com sucesso (count=${countParaEnvio}).`);
+            } catch (err) {
+                setDiag('diag-sync', 'Erro GET', 'err');
+                registrarLog(`Falha no envio GET: ${err.message}`);
+            }
+        }
+
+        async function iniciarSensor() {
+            btnIniciar.disabled = true;
+            historicoLeituras = [];
+            try {
+                await iniciarCamera();
+                await carregarModeloIA();
+
+                btnParar.disabled = false;
+                await executarDeteccao();
+                timerDeteccao = setInterval(executarDeteccao, INTERVALO_DETECCAO_MS);
+
+                if (timerEnvio) clearInterval(timerEnvio);
+                timerEnvio = setInterval(() => {
+                    if (chkEnvioAuto.checked && inputUrlScript.value.trim()) {
+                        enviarContagemGet(false);
+                    }
+                }, INTERVALO_ENVIO_MS);
+
+                if (chkEnvioAuto.checked && inputUrlScript.value.trim()) {
+                    enviarContagemGet(false);
+                }
+            } catch (err) {
+                registrarLog(`❌ ${err.message}`);
+                pararSensor();
+            }
+        }
+
+        function pararSensor() {
+            if (timerDeteccao) {
+                clearInterval(timerDeteccao);
+                timerDeteccao = null;
+            }
+            if (timerEnvio) {
+                clearInterval(timerEnvio);
+                timerEnvio = null;
+            }
+            if (streamAtivo) {
+                streamAtivo.getTracks().forEach(t => t.stop());
+                streamAtivo = null;
+            }
+            videoEl.srcObject = null;
+            ctx.clearRect(0, 0, canvasEl.width, canvasEl.height);
+            videoPlaceholder.style.display = 'block';
+            btnIniciar.disabled = false;
+            btnParar.disabled = true;
+            resultadoNumero.textContent = '--';
+            resultadoTexto.textContent = 'Sensor parado';
+            registrarLog('Sensor interrompido.');
+        }
+
+        // Eventos da interface
+        btnIniciar.addEventListener('click', iniciarSensor);
+        btnParar.addEventListener('click', pararSensor);
+        btnTestarGet.addEventListener('click', () => enviarContagemGet(true));
+
+        chkEconomico.addEventListener('change', () => {
+            videoStage.classList.toggle('modo-economico', chkEconomico.checked);
+            if (chkEconomico.checked) {
+                ctx.clearRect(0, 0, canvasEl.width, canvasEl.height);
+            }
+        });
+
+        rangeConfianca.addEventListener('input', () => {
+            valorConfianca.textContent = `${rangeConfianca.value}%`;
+        });
+
+        inputUrlScript.addEventListener('change', () => {
+            const val = inputUrlScript.value.trim();
+            localStorage.setItem(STORAGE_URL_KEY, val);
+            setDiag('diag-sync', val ? 'Configurada' : 'Não configurada', val ? 'warn' : 'wait');
+        });
+
+        selectModelo.addEventListener('change', async () => {
+            if (streamAtivo) {
+                try {
+                    await carregarModeloIA();
+                } catch (err) {
+                    registrarLog(`❌ Erro ao trocar modelo: ${err.message}`);
+                }
+            }
+        });
+
+        // Inicialização da página
+        window.addEventListener('DOMContentLoaded', () => {
+            if (typeof tf !== 'undefined' && typeof cocoSsd !== 'undefined') {
+                setDiag('diag-tfjs', `OK (TF ${tf.version.tfjs})`, 'ok');
+                registrarLog(`TensorFlow.js ${tf.version.tfjs} pronto.`);
+            } else {
+                setDiag('diag-tfjs', 'Falha CDN', 'err');
+                registrarLog('❌ Não foi possível carregar TensorFlow.js do CDN (cdn.jsdelivr.net).');
+            }
+
+            const urlSalva = localStorage.getItem(STORAGE_URL_KEY) || '';
+            if (urlSalva) {
+                inputUrlScript.value = urlSalva;
+                setDiag('diag-sync', 'Configurada', 'warn');
+            }
+
+            listarCameras();
+        });
+    </script>
+</body>
+</html>

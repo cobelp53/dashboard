@@ -4914,3 +4914,97 @@ section.col-votacao h2 {
         color: #0f172a !important;
     }
 }
+
+/* =========================================================================
+   🍽️ BADGE AO VIVO — FILA DO REFEITÓRIO (CONTAGEM LOCAL 0-10 / 10+)
+   ========================================================================= */
+.fila-refeitorio-badge {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin: 4px 0 8px 0;
+    padding: 6px 10px;
+    border-radius: 8px;
+    background: rgba(15, 23, 42, 0.72);
+    border: 1px solid rgba(148, 163, 184, 0.25);
+    border-left: 3px solid #22c55e;
+    font-size: 0.78rem;
+    line-height: 1.2;
+}
+
+.fila-refeitorio-badge .fila-dot {
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    flex-shrink: 0;
+    background: #22c55e;
+    box-shadow: 0 0 8px rgba(34, 197, 94, 0.7);
+    animation: filaPulse 2s infinite;
+}
+
+.fila-refeitorio-badge .fila-info {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    min-width: 0;
+}
+
+.fila-refeitorio-badge .fila-texto {
+    font-weight: 700;
+    color: #f8fafc;
+}
+
+.fila-refeitorio-badge .fila-tempo {
+    font-size: 0.68rem;
+    color: #94a3b8;
+}
+
+.fila-refeitorio-badge.nivel-livre {
+    border-left-color: #22c55e;
+}
+.fila-refeitorio-badge.nivel-livre .fila-dot {
+    background: #22c55e;
+    box-shadow: 0 0 8px rgba(34, 197, 94, 0.7);
+}
+
+.fila-refeitorio-badge.nivel-moderada {
+    border-left-color: #eab308;
+}
+.fila-refeitorio-badge.nivel-moderada .fila-dot {
+    background: #eab308;
+    box-shadow: 0 0 8px rgba(234, 179, 8, 0.7);
+}
+
+.fila-refeitorio-badge.nivel-alta {
+    border-left-color: #f97316;
+}
+.fila-refeitorio-badge.nivel-alta .fila-dot {
+    background: #f97316;
+    box-shadow: 0 0 8px rgba(249, 115, 22, 0.7);
+}
+
+.fila-refeitorio-badge.nivel-lotada {
+    border-left-color: #ef4444;
+    background: rgba(127, 29, 29, 0.32);
+}
+.fila-refeitorio-badge.nivel-lotada .fila-dot {
+    background: #ef4444;
+    box-shadow: 0 0 8px rgba(239, 68, 68, 0.8);
+}
+
+@keyframes filaPulse {
+    0%, 100% { opacity: 1; transform: scale(1); }
+    50% { opacity: 0.45; transform: scale(0.85); }
+}
+
+@media (max-width: 768px) {
+    .fila-refeitorio-badge {
+        padding: 9px 12px;
+        font-size: 0.88rem;
+        margin: 6px 0 10px 0;
+    }
+
+    .fila-refeitorio-badge .fila-tempo {
+        font-size: 0.75rem;
+    }
+}

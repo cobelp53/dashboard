@@ -97,6 +97,13 @@ let CONFIG_GLOBAL = {
     // 🚁 Configurações do Informativo de Voos SITAP (P-53) via Google Apps Script dedicado
     voos: {
         urlAppsScriptVoos: "https://script.google.com/macros/s/AKfycbx4ZA8JlLldYBH4LrSnMEvYhCyiG0Ui1VI51OgEwsm5EX5tTRNbGVQk0EBVhV-zye062w/exec"
+    },
+
+    // 🍽️ Monitoramento local da Fila do Refeitório (contagem 0-10 e 10+, somente GET)
+    fila: {
+        urlAppsScriptFila: "",
+        frequenciaAtualizacaoMs: 30000,
+        validadeMaximaSegundos: 600
     }
 };
 
@@ -4706,6 +4713,15 @@ document.addEventListener('DOMContentLoaded', async () => {
     buscarDadosCopa();
     setInterval(buscarDadosCopa, 900000);
 
+    // 2.1 Status ao vivo da Fila do Refeitório (somente GET + fallback local de teste)
+    atualizarStatusFilaRefeitorio();
+    setInterval(atualizarStatusFilaRefeitorio, CONFIG_GLOBAL.fila.frequenciaAtualizacaoMs);
+    window.addEventListener('storage', (ev) => {
+        if (ev.key === 'cobel_fila_local_teste') {
+            atualizarStatusFilaRefeitorio();
+        }
+    });
+
     // 3. Inicia o verificador automático de código (versão) e config.json (banners/textos)
     iniciarVerificadorAtualizacoes();
 
@@ -4721,3 +4737,89 @@ document.addEventListener('DOMContentLoaded', async () => {
 window.addEventListener('load', () => {
     iniciarVerificadorAtualizacoes();
 });
+
+// =========================================================================
+// 🍽️ STATUS AO VIVO DA FILA DO REFEITÓRIO (SOMENTE GET — COMPATÍVEL COM DLP)
+// =========================================================================
+function formatarTextoFilaDashboard(qtd) {
+    if (qtd > 10) return { texto: 'Acima de 10 pessoas na fila', nivel: 'lotada' };
+    if (qtd <= 0) return { texto: 'Sem fila no momento', nivel: 'livre' };
+    if (qtd === 1) return { texto: '~1 pessoa na fila', nivel: 'livre' };
+    if (qtd <= 3) return { texto: `~${qtd} pessoas na fila`, nivel: 'livre' };
+    if (qtd <= 7) return { texto: `~${qtd} pessoas na fila`, nivel: 'moderada' };
+    return { texto: `~${qtd} pessoas na fila`, nivel: 'alta' };
+}
+
+function formatarTempoRelativoFila(idadeSegundos) {
+    if (idadeSegundos < 45) return 'Atualizado agora';
+    const min = Math.round(idadeSegundos / 60);
+    return min === 1 ? 'Atualizado há 1 min' : `Atualizado há ${min} min`;
+}
+
+function renderizarBadgeFilaRefeitorio(dados) {
+    const badge = document.getElementById('fila-refeitorio-badge');
+    const textoEl = document.getElementById('fila-refeitorio-texto');
+    const tempoEl = document.getElementById('fila-refeitorio-tempo');
+    if (!badge || !textoEl || !tempoEl) return;
+
+    const limiteSeg = (CONFIG_GLOBAL.fila && CONFIG_GLOBAL.fila.validadeMaximaSegundos) || 600;
+    if (!dados || typeof dados.count !== 'number' || !dados.updatedAt) {
+        badge.style.display = 'none';
+        return;
+    }
+
+    const idadeSegundos = typeof dados.idadeSegundos === 'number'
+        ? dados.idadeSegundos
+        : Math.max(0, Math.floor((Date.now() - dados.updatedAt) / 1000));
+
+    if (idadeSegundos > limiteSeg) {
+        badge.style.display = 'none';
+        return;
+    }
+
+    const info = formatarTextoFilaDashboard(dados.acimaDe10 ? 11 : dados.count);
+    badge.className = `fila-refeitorio-badge nivel-${dados.nivel || info.nivel}`;
+    textoEl.textContent = `Fila: ${dados.texto || info.texto}`;
+    tempoEl.textContent = formatarTempoRelativoFila(idadeSegundos);
+    badge.style.display = 'flex';
+}
+
+async function atualizarStatusFilaRefeitorio() {
+    const urlConfig = (CONFIG_GLOBAL.fila && CONFIG_GLOBAL.fila.urlAppsScriptFila) || '';
+    const urlLocal = (() => {
+        try { return localStorage.getItem('cobel_fila_apps_script_url') || ''; } catch (e) { return ''; }
+    })();
+    const urlFinal = (urlConfig || urlLocal).trim();
+
+    if (urlFinal && urlFinal.startsWith('https://script.google.com/')) {
+        try {
+            const sep = urlFinal.includes('?') ? '&' : '?';
+            const resp = await fetch(`${urlFinal}${sep}action=get&t=${Date.now()}`, {
+                method: 'GET',
+                cache: 'no-store'
+            });
+            if (resp.ok) {
+                const json = await resp.json();
+                if (json && json.ok && json.online !== false && typeof json.count === 'number') {
+                    renderizarBadgeFilaRefeitorio(json);
+                    return;
+                }
+            }
+        } catch (err) {
+            // fallback silencioso para teste local
+        }
+    }
+
+    // Fallback para teste local no mesmo navegador onde sensor-fila.html está rodando
+    try {
+        const salvoLocal = localStorage.getItem('cobel_fila_local_teste');
+        if (salvoLocal) {
+            renderizarBadgeFilaRefeitorio(JSON.parse(salvoLocal));
+            return;
+        }
+    } catch (e) {
+        // ignora
+    }
+
+    renderizarBadgeFilaRefeitorio(null);
+}

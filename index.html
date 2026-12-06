@@ -7,7 +7,7 @@
     <title>P53 - Painel de Notícias & Comunicações</title>
     <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
     <script src="https://cdn.jsdelivr.net/npm/chartjs-plugin-datalabels@2.0.0"></script>
-    <link rel="stylesheet" href="style.css?v=3.10">
+    <link rel="stylesheet" href="style.css?v=3.11">
 </head>
 
 <body>
@@ -49,6 +49,13 @@
                 <div class="programacao-container">
                     <div class="prog-bloco dia">
                         <h3 id="titulo-refeitorio">🍽️ Refeitório</h3>
+                        <div id="fila-refeitorio-badge" class="fila-refeitorio-badge" style="display:none;" aria-live="polite">
+                            <span class="fila-dot" aria-hidden="true"></span>
+                            <div class="fila-info">
+                                <span id="fila-refeitorio-texto" class="fila-texto">--</span>
+                                <span id="fila-refeitorio-tempo" class="fila-tempo"></span>
+                            </div>
+                        </div>
                         <ul id="lista-programacao-dia" class="lista-programacao"></ul>
                     </div>
                     <div class="prog-bloco semana">
@@ -475,7 +482,7 @@
         </div>
     </div>
 
-    <script src="script.js?v=3.15"></script>
+    <script src="script.js?v=3.16"></script>
 </body>
 
 </html>
