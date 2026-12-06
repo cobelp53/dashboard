@@ -169,9 +169,9 @@
         "Qua",
         "Sex"
       ],
+      "horaInicio": "13:00",
       "url": "imagens/lagoaazul.mov",
-      "legenda": "Já ouviram falar da Lagoa Azul aqui da P-53??",
-      "horaInicio": "13:00"
+      "legenda": "Já ouviram falar da Lagoa Azul aqui da P-53??"
     },
     {
       "tempo": 10000,
@@ -201,6 +201,19 @@
       ],
       "url": "imagens/diadechurrasco.PNG",
       "legenda": ""
+    },
+    {
+      "tempo": 10000,
+      "visivel": true,
+      "url": "imagens/karaoke.MP4",
+      "legenda": "E tem Karaokê às segundas feiras!!!",
+      "diasSemana": [
+        "Dom",
+        "Seg",
+        "Ter",
+        "Qui",
+        "Sex"
+      ]
     }
   ],
   "destaques2": [
