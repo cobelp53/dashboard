@@ -353,11 +353,23 @@ let destaquesAtivos = [];
 /**
  * Renderiza os slides (Imagens, Vídeos ou Caixa de Textos Informativos) na tela
  */
-// Filtra qualquer lista de destaques de acordo com as regras de agendamento (data/hora e dias da semana)
+// Converte "HH:MM" em minutos desde 00:00 (retorna null se inválido)
+function parseHoraMinutos(horaStr) {
+    if (!horaStr || typeof horaStr !== 'string') return null;
+    const m = horaStr.trim().match(/^(\d{1,2}):(\d{2})$/);
+    if (!m) return null;
+    const h = parseInt(m[1], 10);
+    const min = parseInt(m[2], 10);
+    if (h < 0 || h > 23 || min < 0 || min > 59) return null;
+    return h * 60 + min;
+}
+
+// Filtra qualquer lista de destaques de acordo com as regras de agendamento (data/hora, horário diário e dias da semana)
 function obterDestaquesFiltradosLista(listaOrigem) {
     const agora = new Date();
     const diasSemanaNomes = ["Dom", "Seg", "Ter", "Qua", "Qui", "Sex", "Sab"];
     const diaSemanaAtual = diasSemanaNomes[agora.getDay()];
+    const minutosAgora = agora.getHours() * 60 + agora.getMinutes();
 
     return (listaOrigem || []).filter(item => {
         if (item.visivel === false) return false;
@@ -380,6 +392,22 @@ function obterDestaquesFiltradosLista(listaOrigem) {
             if (dias.length > 0 && !dias.includes(diaSemanaAtual)) {
                 return false;
             }
+        }
+
+        // Janela de horário diário (sem precisar de data — ex: 06:00 às 13:30, ou noturna 22:00 às 02:00)
+        const minIni = parseHoraMinutos(item.horaInicio);
+        const minFim = parseHoraMinutos(item.horaFim);
+        if (minIni !== null && minFim !== null) {
+            if (minIni <= minFim) {
+                if (minutosAgora < minIni || minutosAgora > minFim) return false;
+            } else {
+                // Virada de meia-noite (ex: 22:00 até 02:00)
+                if (minutosAgora < minIni && minutosAgora > minFim) return false;
+            }
+        } else if (minIni !== null) {
+            if (minutosAgora < minIni) return false;
+        } else if (minFim !== null) {
+            if (minutosAgora > minFim) return false;
         }
 
         return true;
@@ -405,7 +433,9 @@ function verificarDestaquesAgendados() {
                 novosDestaques[i].tempo !== destaquesAtivos[i].tempo ||
                 JSON.stringify(novosDestaques[i].diasSemana) !== JSON.stringify(destaquesAtivos[i].diasSemana) ||
                 novosDestaques[i].dataInicio !== destaquesAtivos[i].dataInicio ||
-                novosDestaques[i].dataFim !== destaquesAtivos[i].dataFim) {
+                novosDestaques[i].dataFim !== destaquesAtivos[i].dataFim ||
+                novosDestaques[i].horaInicio !== destaquesAtivos[i].horaInicio ||
+                novosDestaques[i].horaFim !== destaquesAtivos[i].horaFim) {
                 mudou = true;
                 break;
             }
@@ -1427,6 +1457,8 @@ function cobelAbrirAba(evt, tabId) {
     } else if (tabId === 'tab-midias') {
         cobelCarregarMidiasGithub(false);
         cobelRenderizarOrgMidias();
+    } else if (tabId === 'tab-sensor-fila') {
+        cobelInicializarUiSensorAdmin();
     }
 }
 
@@ -2255,6 +2287,8 @@ function cobelCarrosselRenderLista() {
 
         const dataInicioVal = item.dataInicio ? item.dataInicio.replace(" ", "T") : "";
         const dataFimVal = item.dataFim ? item.dataFim.replace(" ", "T") : "";
+        const horaInicioVal = item.horaInicio || "";
+        const horaFimVal = item.horaFim || "";
         
         const diasSemanaNomes = ["Dom", "Seg", "Ter", "Qua", "Qui", "Sex", "Sab"];
         const diasSemanaHTML = diasSemanaNomes.map(dia => {
@@ -2271,12 +2305,23 @@ function cobelCarrosselRenderLista() {
                 <span style="font-size: 0.75rem; font-weight: 800; color: var(--petro-azul); display: block; margin-bottom: 6px; letter-spacing: 0.5px; text-transform: uppercase;">📅 PROGRAMAÇÃO DE VISIBILIDADE</span>
                 <div class="cobel-form-grid-2" style="margin-bottom: 8px;">
                     <div class="cobel-form-grupo" style="margin-bottom: 0;">
-                        <label style="font-size: 0.75rem; margin-bottom: 2px;">Início da Exibição:</label>
+                        <label style="font-size: 0.75rem; margin-bottom: 2px;">Início (Data e Hora):</label>
                         <input type="datetime-local" class="carrossel-item-inicio" value="${dataInicioVal}" style="font-size: 0.8rem; padding: 4px;">
                     </div>
                     <div class="cobel-form-grupo" style="margin-bottom: 0;">
-                        <label style="font-size: 0.75rem; margin-bottom: 2px;">Fim da Exibição:</label>
+                        <label style="font-size: 0.75rem; margin-bottom: 2px;">Fim (Data e Hora):</label>
                         <input type="datetime-local" class="carrossel-item-fim" value="${dataFimVal}" style="font-size: 0.8rem; padding: 4px;">
+                    </div>
+                </div>
+
+                <div class="cobel-form-grid-2" style="margin-bottom: 8px;">
+                    <div class="cobel-form-grupo" style="margin-bottom: 0;">
+                        <label style="font-size: 0.75rem; margin-bottom: 2px;">⏰ Hora de Entrada (sem data):</label>
+                        <input type="time" class="carrossel-item-hora-inicio" value="${horaInicioVal}" style="font-size: 0.8rem; padding: 4px;">
+                    </div>
+                    <div class="cobel-form-grupo" style="margin-bottom: 0;">
+                        <label style="font-size: 0.75rem; margin-bottom: 2px;">⏰ Hora de Saída (sem data):</label>
+                        <input type="time" class="carrossel-item-hora-fim" value="${horaFimVal}" style="font-size: 0.8rem; padding: 4px;">
                     </div>
                 </div>
 
@@ -2481,6 +2526,20 @@ function cobelLerListasDaMemoriaHTML() {
             itemNovo.dataFim = inputFim.value.replace("T", " ");
         } else {
             delete itemNovo.dataFim;
+        }
+
+        const inputHoraInicio = card.querySelector('.carrossel-item-hora-inicio');
+        if (inputHoraInicio && inputHoraInicio.value) {
+            itemNovo.horaInicio = inputHoraInicio.value.trim();
+        } else {
+            delete itemNovo.horaInicio;
+        }
+
+        const inputHoraFim = card.querySelector('.carrossel-item-hora-fim');
+        if (inputHoraFim && inputHoraFim.value) {
+            itemNovo.horaFim = inputHoraFim.value.trim();
+        } else {
+            delete itemNovo.horaFim;
         }
 
         const checkboxesDias = card.querySelectorAll('.carrossel-item-dia-semana:checked');
@@ -4740,6 +4799,11 @@ document.addEventListener('DOMContentLoaded', async () => {
         }
     });
 
+    // 2.2 Se este PC estiver configurado como sensor automático da fila, inicia webcam/IA em background
+    if (localStorage.getItem('cobel_fila_sensor_auto_pc') === 'true') {
+        setTimeout(() => cobelIniciarSensorFilaLocal(true), 2500);
+    }
+
     // 3. Inicia o verificador automático de código (versão) e config.json (banners/textos)
     iniciarVerificadorAtualizacoes();
 
@@ -4777,10 +4841,13 @@ function formatarTempoRelativoFila(idadeSegundos) {
 function renderizarBadgeFilaRefeitorio(dados) {
     const badge = document.getElementById('fila-refeitorio-badge');
     const textoEl = document.getElementById('fila-refeitorio-texto');
+    const qtdEl = document.getElementById('fila-refeitorio-qtd');
+    const statusEl = document.getElementById('fila-refeitorio-status');
     const tempoEl = document.getElementById('fila-refeitorio-tempo');
+    const bargraphEl = document.getElementById('fila-bargraph');
     if (!badge || !textoEl || !tempoEl) return;
 
-    const limiteSeg = (CONFIG_GLOBAL.fila && CONFIG_GLOBAL.fila.validadeMaximaSegundos) || 600;
+    const limiteSeg = (CONFIG_GLOBAL && CONFIG_GLOBAL.fila && CONFIG_GLOBAL.fila.validadeMaximaSegundos) || 600;
     if (!dados || typeof dados.count !== 'number' || !dados.updatedAt) {
         badge.style.display = 'none';
         return;
@@ -4795,11 +4862,368 @@ function renderizarBadgeFilaRefeitorio(dados) {
         return;
     }
 
-    const info = formatarTextoFilaDashboard(dados.acimaDe10 ? 11 : dados.count);
-    badge.className = `fila-refeitorio-badge nivel-${dados.nivel || info.nivel}`;
-    textoEl.textContent = `🍽️ ${dados.texto || info.texto}`;
-    tempoEl.textContent = `Refeitório • ${formatarTempoRelativoFila(idadeSegundos)}`;
+    const acimaDe10 = Boolean(dados.acimaDe10) || dados.count > 10;
+    const qtdExibida = acimaDe10 ? 11 : Math.max(0, Math.round(dados.count));
+    const info = formatarTextoFilaDashboard(qtdExibida);
+    const nivel = dados.nivel || info.nivel;
+
+    badge.className = `fila-refeitorio-badge nivel-${nivel}`;
+    textoEl.textContent = '🍽️ Fila Refeitório';
+    if (qtdEl) {
+        qtdEl.textContent = acimaDe10 ? '10+' : (qtdExibida === 0 ? '0' : `~${qtdExibida}`);
+    }
+    if (statusEl) {
+        statusEl.textContent = acimaDe10 ? 'Acima de 10 pessoas' : (dados.texto || info.texto);
+    }
+    tempoEl.textContent = formatarTempoRelativoFila(idadeSegundos);
+
+    // Atualiza os 10 segmentos do bargraph horizontal (verde -> amarelo -> laranja -> vermelho)
+    if (bargraphEl) {
+        const segs = bargraphEl.querySelectorAll('.fila-bar-seg');
+        segs.forEach((seg, idx) => {
+            seg.className = 'fila-bar-seg';
+            const pos = idx + 1;
+            if (acimaDe10) {
+                seg.classList.add('ativo-lotada');
+            } else if (pos <= qtdExibida) {
+                seg.classList.add(`ativo-${pos}`);
+            }
+        });
+    }
+
     badge.style.display = 'flex';
+}
+
+// =========================================================================
+// 📷 SENSOR LOCAL DA WEBCAM INTEGRADO AO PAINEL ADMIN (AUTO-START NESTE PC)
+// =========================================================================
+const COBEL_SENSOR_KEYS = {
+    autoPc: 'cobel_fila_sensor_auto_pc',
+    modelo: 'cobel_fila_sensor_modelo',
+    conf: 'cobel_fila_sensor_conf',
+    cameraId: 'cobel_fila_sensor_camera_id'
+};
+
+let cobelSensorEstado = {
+    ativo: false,
+    carregandoScripts: null,
+    modeloIA: null,
+    modeloBase: null,
+    stream: null,
+    timerDeteccao: null,
+    timerEnvio: null,
+    detectando: false,
+    historico: [],
+    ultimaSuavizada: 0,
+    ultimaInstantanea: 0
+};
+
+function cobelSetDiagSensor(id, texto) {
+    const el = document.getElementById(id);
+    if (el) el.textContent = texto;
+}
+
+function cobelCarregarScriptDinamico(src) {
+    return new Promise((resolve, reject) => {
+        if (document.querySelector(`script[src="${src}"]`)) {
+            resolve();
+            return;
+        }
+        const s = document.createElement('script');
+        s.src = src;
+        s.async = true;
+        s.onload = resolve;
+        s.onerror = () => reject(new Error(`Falha ao carregar ${src}`));
+        document.head.appendChild(s);
+    });
+}
+
+async function cobelGarantirBibliotecasIA() {
+    if (typeof tf !== 'undefined' && typeof cocoSsd !== 'undefined') {
+        cobelSetDiagSensor('admin-diag-tfjs', `OK (${tf.version.tfjs})`);
+        return;
+    }
+    if (!cobelSensorEstado.carregandoScripts) {
+        cobelSetDiagSensor('admin-diag-tfjs', 'Baixando...');
+        cobelSensorEstado.carregandoScripts = (async () => {
+            await cobelCarregarScriptDinamico('https://cdn.jsdelivr.net/npm/@tensorflow/tfjs@4.20.0/dist/tf.min.js');
+            await cobelCarregarScriptDinamico('https://cdn.jsdelivr.net/npm/@tensorflow-models/coco-ssd@2.2.3/dist/coco-ssd.min.js');
+        })();
+    }
+    await cobelSensorEstado.carregandoScripts;
+    cobelSetDiagSensor('admin-diag-tfjs', typeof tf !== 'undefined' ? `OK (${tf.version.tfjs})` : 'Erro');
+}
+
+function cobelSalvarConfigSensorLocal() {
+    const selModelo = document.getElementById('admin-sensor-modelo');
+    const rangeConf = document.getElementById('admin-sensor-conf');
+    const selCam = document.getElementById('admin-sensor-camera');
+    if (selModelo) localStorage.setItem(COBEL_SENSOR_KEYS.modelo, selModelo.value);
+    if (rangeConf) localStorage.setItem(COBEL_SENSOR_KEYS.conf, rangeConf.value);
+    if (selCam) localStorage.setItem(COBEL_SENSOR_KEYS.cameraId, selCam.value);
+}
+
+function cobelToggleSensorAutoPC(ativado) {
+    localStorage.setItem(COBEL_SENSOR_KEYS.autoPc, ativado ? 'true' : 'false');
+    if (ativado && !cobelSensorEstado.ativo) {
+        cobelIniciarSensorFilaLocal(false);
+    }
+}
+
+async function cobelListarCamerasSensorAdmin() {
+    const selCam = document.getElementById('admin-sensor-camera');
+    if (!selCam || !navigator.mediaDevices || !navigator.mediaDevices.enumerateDevices) return;
+    try {
+        const devices = await navigator.mediaDevices.enumerateDevices();
+        const cameras = devices.filter(d => d.kind === 'videoinput');
+        const salva = localStorage.getItem(COBEL_SENSOR_KEYS.cameraId) || '';
+        selCam.innerHTML = '<option value="">Câmera padrão deste PC</option>';
+        cameras.forEach((cam, idx) => {
+            const opt = document.createElement('option');
+            opt.value = cam.deviceId;
+            opt.textContent = cam.label || `Webcam ${idx + 1}`;
+            selCam.appendChild(opt);
+        });
+        if (salva) selCam.value = salva;
+    } catch (e) {
+        // ignora
+    }
+}
+
+function cobelInicializarUiSensorAdmin() {
+    const chkAuto = document.getElementById('admin-sensor-auto');
+    const selModelo = document.getElementById('admin-sensor-modelo');
+    const rangeConf = document.getElementById('admin-sensor-conf');
+    const confVal = document.getElementById('admin-sensor-conf-val');
+    const btnIni = document.getElementById('admin-sensor-btn-iniciar');
+    const btnPar = document.getElementById('admin-sensor-btn-parar');
+
+    if (chkAuto) chkAuto.checked = localStorage.getItem(COBEL_SENSOR_KEYS.autoPc) === 'true';
+    if (selModelo) selModelo.value = localStorage.getItem(COBEL_SENSOR_KEYS.modelo) || 'lite_mobilenet_v2';
+    const confSalva = localStorage.getItem(COBEL_SENSOR_KEYS.conf) || '40';
+    if (rangeConf) rangeConf.value = confSalva;
+    if (confVal) confVal.textContent = `${confSalva}%`;
+    if (btnIni) btnIni.disabled = cobelSensorEstado.ativo;
+    if (btnPar) btnPar.disabled = !cobelSensorEstado.ativo;
+
+    if (cobelSensorEstado.ativo && cobelSensorEstado.stream) {
+        const videoPreview = document.getElementById('admin-sensor-video');
+        const placeholder = document.getElementById('admin-sensor-placeholder');
+        if (videoPreview) {
+            videoPreview.srcObject = cobelSensorEstado.stream;
+            videoPreview.play().catch(() => {});
+        }
+        if (placeholder) placeholder.style.display = 'none';
+    }
+
+    cobelListarCamerasSensorAdmin();
+}
+
+function cobelCalcularMedianaSensor(vals) {
+    if (!vals.length) return 0;
+    const ord = [...vals].sort((a, b) => a - b);
+    return ord[Math.floor(ord.length / 2)];
+}
+
+function cobelObterVideoSensorBg() {
+    let v = document.getElementById('cobel-sensor-video-bg');
+    if (!v) {
+        v = document.createElement('video');
+        v.id = 'cobel-sensor-video-bg';
+        v.playsInline = true;
+        v.muted = true;
+        v.autoplay = true;
+        v.style.cssText = 'position:fixed;bottom:0;right:0;width:2px;height:2px;opacity:0.001;pointer-events:none;z-index:-1;';
+        document.body.appendChild(v);
+    }
+    return v;
+}
+
+async function cobelExecutarDeteccaoSensorLocal() {
+    const videoEl = cobelObterVideoSensorBg();
+    const canvasEl = document.getElementById('admin-sensor-canvas');
+    if (!cobelSensorEstado.ativo || !cobelSensorEstado.modeloIA || !videoEl || cobelSensorEstado.detectando || videoEl.readyState < 2) {
+        return;
+    }
+
+    cobelSensorEstado.detectando = true;
+    try {
+        const limiar = (Number(localStorage.getItem(COBEL_SENSOR_KEYS.conf) || 40)) / 100;
+        const preds = await cobelSensorEstado.modeloIA.detect(videoEl, 25, limiar);
+        const pessoas = preds.filter(p => p.class === 'person' && p.score >= limiar);
+
+        cobelSensorEstado.ultimaInstantanea = pessoas.length;
+        cobelSensorEstado.historico.push(pessoas.length);
+        if (cobelSensorEstado.historico.length > 5) cobelSensorEstado.historico.shift();
+        cobelSensorEstado.ultimaSuavizada = cobelCalcularMedianaSensor(cobelSensorEstado.historico);
+
+        const acimaDe10 = cobelSensorEstado.ultimaSuavizada > 10;
+        const info = formatarTextoFilaDashboard(acimaDe10 ? 11 : cobelSensorEstado.ultimaSuavizada);
+
+        // Atualiza imediatamente o bargraph local e localStorage
+        const payloadLocal = {
+            count: Math.min(cobelSensorEstado.ultimaSuavizada, 11),
+            acimaDe10: acimaDe10,
+            texto: info.texto,
+            nivel: info.nivel,
+            updatedAt: Date.now()
+        };
+        try {
+            localStorage.setItem('cobel_fila_local_teste', JSON.stringify(payloadLocal));
+        } catch (e) {}
+        renderizarBadgeFilaRefeitorio(payloadLocal);
+
+        // Só desenha prévia com caixas se a aba do sensor no Painel Admin estiver aberta
+        const tabSensor = document.getElementById('tab-sensor-fila');
+        const abaVisivel = painelAdminEstaAberto() && tabSensor && tabSensor.classList.contains('active');
+        if (abaVisivel) {
+            const numEl = document.getElementById('admin-sensor-numero');
+            const txtEl = document.getElementById('admin-sensor-texto');
+            const subEl = document.getElementById('admin-sensor-sub');
+            if (numEl) numEl.textContent = acimaDe10 ? '10+' : String(cobelSensorEstado.ultimaSuavizada);
+            if (txtEl) txtEl.textContent = info.texto;
+            if (subEl) subEl.textContent = `Instantânea: ${pessoas.length} | Mediana (5): ${acimaDe10 ? '10+' : cobelSensorEstado.ultimaSuavizada}`;
+
+            if (canvasEl) {
+                const ctx = canvasEl.getContext('2d');
+                ctx.clearRect(0, 0, canvasEl.width, canvasEl.height);
+                pessoas.forEach((p, idx) => {
+                    const [x, y, w, h] = p.bbox;
+                    ctx.strokeStyle = '#22c55e';
+                    ctx.lineWidth = 3;
+                    ctx.strokeRect(x, y, w, h);
+                    const lbl = `#${idx + 1} (${Math.round(p.score * 100)}%)`;
+                    ctx.font = 'bold 14px Segoe UI, sans-serif';
+                    const tw = ctx.measureText(lbl).width;
+                    ctx.fillStyle = 'rgba(0, 104, 55, 0.85)';
+                    ctx.fillRect(x, Math.max(0, y - 22), tw + 10, 20);
+                    ctx.fillStyle = '#fff';
+                    ctx.fillText(lbl, x + 5, Math.max(15, y - 7));
+                });
+            }
+        }
+    } catch (err) {
+        console.warn('Sensor fila detecção:', err.message);
+    } finally {
+        cobelSensorEstado.detectando = false;
+    }
+}
+
+async function cobelEnviarContagemFilaGet(manual = false) {
+    const urlBase = (CONFIG_GLOBAL && CONFIG_GLOBAL.fila && CONFIG_GLOBAL.fila.urlAppsScriptFila) || FILA_REFEITORIO_PADRAO.urlAppsScriptFila;
+    if (!urlBase || !urlBase.startsWith('https://script.google.com/')) return;
+
+    const countEnvio = Math.min(cobelSensorEstado.ultimaSuavizada, 11);
+    const sep = urlBase.includes('?') ? '&' : '?';
+    const urlFinal = `${urlBase}${sep}action=set&count=${encodeURIComponent(countEnvio)}&t=${Date.now()}`;
+
+    try {
+        const resp = await fetch(urlFinal, { method: 'GET', cache: 'no-store' });
+        if (!resp.ok) throw new Error(`HTTP ${resp.status}`);
+        const hora = new Date().toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit', second: '2-digit' });
+        cobelSetDiagSensor('admin-diag-sync', `OK (${hora})`);
+        if (manual) alert(`Envio GET realizado com sucesso! (Contagem enviada: ${countEnvio > 10 ? '10+' : countEnvio})`);
+    } catch (err) {
+        cobelSetDiagSensor('admin-diag-sync', 'Erro GET');
+        if (manual) alert(`Erro no envio GET: ${err.message}`);
+    }
+}
+
+async function cobelIniciarSensorFilaLocal(silencioso = false) {
+    if (cobelSensorEstado.ativo) return;
+    const videoBg = cobelObterVideoSensorBg();
+    const videoPreview = document.getElementById('admin-sensor-video');
+    const canvasEl = document.getElementById('admin-sensor-canvas');
+    const placeholder = document.getElementById('admin-sensor-placeholder');
+    const btnIni = document.getElementById('admin-sensor-btn-iniciar');
+    const btnPar = document.getElementById('admin-sensor-btn-parar');
+
+    if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+        cobelSetDiagSensor('admin-diag-camera', 'Indisponível');
+        return;
+    }
+
+    if (btnIni) btnIni.disabled = true;
+    cobelSensorEstado.historico = [];
+
+    try {
+        cobelSetDiagSensor('admin-diag-camera', 'Abrindo...');
+        const deviceId = localStorage.getItem(COBEL_SENSOR_KEYS.cameraId) || '';
+        const constraints = {
+            video: deviceId
+                ? { deviceId: { exact: deviceId }, width: { ideal: 640 }, height: { ideal: 360 } }
+                : { width: { ideal: 640 }, height: { ideal: 360 } },
+            audio: false
+        };
+        cobelSensorEstado.stream = await navigator.mediaDevices.getUserMedia(constraints);
+        videoBg.srcObject = cobelSensorEstado.stream;
+        await videoBg.play();
+        if (videoPreview) {
+            videoPreview.srcObject = cobelSensorEstado.stream;
+            videoPreview.play().catch(() => {});
+        }
+        if (canvasEl) {
+            canvasEl.width = videoBg.videoWidth || 640;
+            canvasEl.height = videoBg.videoHeight || 360;
+        }
+        if (placeholder) placeholder.style.display = 'none';
+        cobelSetDiagSensor('admin-diag-camera', `OK (${videoBg.videoWidth}x${videoBg.videoHeight})`);
+        cobelListarCamerasSensorAdmin();
+
+        await cobelGarantirBibliotecasIA();
+        const base = localStorage.getItem(COBEL_SENSOR_KEYS.modelo) || 'lite_mobilenet_v2';
+        if (!cobelSensorEstado.modeloIA || cobelSensorEstado.modeloBase !== base) {
+            cobelSetDiagSensor('admin-diag-modelo', 'Carregando...');
+            cobelSensorEstado.modeloIA = await cocoSsd.load({ base });
+            cobelSensorEstado.modeloBase = base;
+        }
+        cobelSetDiagSensor('admin-diag-modelo', `OK (${base})`);
+
+        cobelSensorEstado.ativo = true;
+        if (btnPar) btnPar.disabled = false;
+
+        await cobelExecutarDeteccaoSensorLocal();
+        cobelSensorEstado.timerDeteccao = setInterval(cobelExecutarDeteccaoSensorLocal, 2000);
+        await cobelEnviarContagemFilaGet(false);
+        cobelSensorEstado.timerEnvio = setInterval(() => cobelEnviarContagemFilaGet(false), 15000);
+    } catch (err) {
+        cobelSetDiagSensor('admin-diag-camera', 'Erro/Negada');
+        console.warn('Falha ao iniciar sensor local da fila:', err.message);
+        cobelPararSensorFilaLocal();
+        if (!silencioso) alert(`Não foi possível iniciar o sensor da webcam: ${err.message}`);
+    }
+}
+
+function cobelPararSensorFilaLocal() {
+    cobelSensorEstado.ativo = false;
+    if (cobelSensorEstado.timerDeteccao) {
+        clearInterval(cobelSensorEstado.timerDeteccao);
+        cobelSensorEstado.timerDeteccao = null;
+    }
+    if (cobelSensorEstado.timerEnvio) {
+        clearInterval(cobelSensorEstado.timerEnvio);
+        cobelSensorEstado.timerEnvio = null;
+    }
+    if (cobelSensorEstado.stream) {
+        cobelSensorEstado.stream.getTracks().forEach(t => t.stop());
+        cobelSensorEstado.stream = null;
+    }
+    const videoBg = document.getElementById('cobel-sensor-video-bg');
+    const videoEl = document.getElementById('admin-sensor-video');
+    const canvasEl = document.getElementById('admin-sensor-canvas');
+    const placeholder = document.getElementById('admin-sensor-placeholder');
+    const btnIni = document.getElementById('admin-sensor-btn-iniciar');
+    const btnPar = document.getElementById('admin-sensor-btn-parar');
+    if (videoBg) videoBg.srcObject = null;
+    if (videoEl) videoEl.srcObject = null;
+    if (canvasEl) canvasEl.getContext('2d').clearRect(0, 0, canvasEl.width, canvasEl.height);
+    if (placeholder) placeholder.style.display = 'block';
+    if (btnIni) btnIni.disabled = false;
+    if (btnPar) btnPar.disabled = true;
+    const numEl = document.getElementById('admin-sensor-numero');
+    const txtEl = document.getElementById('admin-sensor-texto');
+    if (numEl) numEl.textContent = '--';
+    if (txtEl) txtEl.textContent = 'Sensor parado';
 }
 
 async function atualizarStatusFilaRefeitorio() {

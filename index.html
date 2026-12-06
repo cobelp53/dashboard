@@ -7,7 +7,7 @@
     <title>P53 - Painel de Notícias & Comunicações</title>
     <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
     <script src="https://cdn.jsdelivr.net/npm/chartjs-plugin-datalabels@2.0.0"></script>
-    <link rel="stylesheet" href="style.css?v=3.12">
+    <link rel="stylesheet" href="style.css?v=3.13">
 </head>
 
 <body>
@@ -19,9 +19,27 @@
                     <img src="imagens/logopetrobras.png" alt="Logo Petrobras" class="logo-petrobras">
                 </div>
                 <div id="fila-refeitorio-badge" class="fila-refeitorio-badge" style="display:none;" aria-live="polite">
-                    <span class="fila-dot" aria-hidden="true"></span>
-                    <div class="fila-info">
-                        <span id="fila-refeitorio-texto" class="fila-texto">--</span>
+                    <div class="fila-topo-linha">
+                        <span class="fila-titulo-linha">
+                            <span class="fila-dot" aria-hidden="true"></span>
+                            <span id="fila-refeitorio-texto" class="fila-texto">🍽️ Fila Refeitório</span>
+                        </span>
+                        <span id="fila-refeitorio-qtd" class="fila-qtd">0</span>
+                    </div>
+                    <div id="fila-bargraph" class="fila-bargraph" aria-hidden="true">
+                        <span class="fila-bar-seg"></span>
+                        <span class="fila-bar-seg"></span>
+                        <span class="fila-bar-seg"></span>
+                        <span class="fila-bar-seg"></span>
+                        <span class="fila-bar-seg"></span>
+                        <span class="fila-bar-seg"></span>
+                        <span class="fila-bar-seg"></span>
+                        <span class="fila-bar-seg"></span>
+                        <span class="fila-bar-seg"></span>
+                        <span class="fila-bar-seg"></span>
+                    </div>
+                    <div class="fila-rodape-linha">
+                        <span id="fila-refeitorio-status" class="fila-status">Sem fila</span>
                         <span id="fila-refeitorio-tempo" class="fila-tempo"></span>
                     </div>
                 </div>
@@ -206,6 +224,7 @@
                 <button class="cobel-tab-link" onclick="cobelAbrirAba(event, 'tab-carrossel')">🖼️ Carrossel (Slides)</button>
                 <button class="cobel-tab-link" onclick="cobelAbrirAba(event, 'tab-midias')">🗂️ Organizar Mídias</button>
                 <button class="cobel-tab-link" onclick="cobelAbrirAba(event, 'tab-github')">🐙 Integração GitHub</button>
+                <button class="cobel-tab-link" onclick="cobelAbrirAba(event, 'tab-sensor-fila')">📷 Sensor Fila</button>
                 <button class="cobel-tab-link" onclick="cobelAbrirAba(event, 'tab-acoes')">📊 Ações e Votos</button>
             </div>
 
@@ -423,6 +442,76 @@
                     </div>
                 </div>
 
+                <!-- ABA: SENSOR FILA (WEBCAM LOCAL) -->
+                <div id="tab-sensor-fila" class="cobel-tab-conteudo">
+                    <h3>📷 Sensor Local da Fila do Refeitório</h3>
+                    <p style="color:#64748b; font-size: 0.9rem; margin-bottom: 14px;">
+                        Processamento <strong>100% local neste computador</strong> (nenhuma imagem ou vídeo sai da máquina). Apenas a contagem aproximada (0 a 10+) é enviada via <code>GET</code>.
+                    </p>
+
+                    <div class="cobel-admin-card-acoes" style="margin-bottom: 14px; display:flex; flex-direction:column; gap:10px;">
+                        <label style="display:flex; align-items:center; gap:10px; cursor:pointer; font-weight:700; color:#0f172a;">
+                            <input type="checkbox" id="admin-sensor-auto" style="width:18px; height:18px; cursor:pointer;" onchange="cobelToggleSensorAutoPC(this.checked)">
+                            ⚡ Rodar sensor automaticamente neste PC ao abrir/recarregar o dashboard (sem precisar de segunda aba)
+                        </label>
+                        <span style="font-size:0.8rem; color:#64748b;">
+                            Esta opção fica salva <strong>somente neste computador</strong> (não ativa câmera em celulares nem em outros PCs).
+                        </span>
+                    </div>
+
+                    <div class="cobel-sensor-grid">
+                        <div class="cobel-sensor-preview-box">
+                            <div class="cobel-sensor-stage" id="admin-sensor-stage">
+                                <div class="cobel-sensor-placeholder" id="admin-sensor-placeholder">
+                                    Sensor parado. Clique em <strong>"Iniciar Sensor"</strong> para visualizar e calibrar a webcam localmente.
+                                </div>
+                                <video id="admin-sensor-video" playsinline muted autoplay></video>
+                                <canvas id="admin-sensor-canvas"></canvas>
+                            </div>
+                            <div style="display:flex; flex-wrap:wrap; gap:8px; margin-top:10px;">
+                                <select id="admin-sensor-camera" style="flex:1; min-width:160px; padding:8px; border-radius:6px; border:1px solid #cbd5e1;">
+                                    <option value="">Câmera padrão deste PC</option>
+                                </select>
+                                <button type="button" id="admin-sensor-btn-iniciar" class="cobel-btn-adicionar" onclick="cobelIniciarSensorFilaLocal(false)">▶ Iniciar Sensor</button>
+                                <button type="button" id="admin-sensor-btn-parar" class="cobel-btn-acao-perigo" onclick="cobelPararSensorFilaLocal()" disabled>⏹ Parar</button>
+                            </div>
+                        </div>
+
+                        <div class="cobel-sensor-controles-box">
+                            <div class="cobel-sensor-leitura">
+                                <div id="admin-sensor-numero" class="cobel-sensor-numero">--</div>
+                                <div id="admin-sensor-texto" style="font-weight:700; font-size:0.95rem;">Sensor parado</div>
+                                <div id="admin-sensor-sub" style="font-size:0.78rem; color:#64748b; margin-top:2px;">Instantânea: -- | Mediana: --</div>
+                            </div>
+
+                            <div class="cobel-form-grupo" style="margin-bottom:10px;">
+                                <label style="font-size:0.82rem;">Modelo de IA:</label>
+                                <select id="admin-sensor-modelo" onchange="cobelSalvarConfigSensorLocal()" style="padding:7px; border-radius:6px; border:1px solid #cbd5e1; width:100%;">
+                                    <option value="lite_mobilenet_v2">Rápido (lite_mobilenet_v2 — recomendado)</option>
+                                    <option value="mobilenet_v2">Mais Preciso (mobilenet_v2)</option>
+                                </select>
+                            </div>
+
+                            <div class="cobel-form-grupo" style="margin-bottom:10px;">
+                                <label style="font-size:0.82rem; display:flex; justify-content:space-between;">
+                                    <span>Sensibilidade (confiança mínima):</span>
+                                    <strong id="admin-sensor-conf-val">40%</strong>
+                                </label>
+                                <input type="range" id="admin-sensor-conf" min="20" max="75" step="5" value="40" oninput="document.getElementById('admin-sensor-conf-val').textContent=this.value+'%'; cobelSalvarConfigSensorLocal();">
+                            </div>
+
+                            <div class="cobel-sensor-diag">
+                                <div><span>TensorFlow.js:</span> <strong id="admin-diag-tfjs">Sob demanda</strong></div>
+                                <div><span>Modelo IA:</span> <strong id="admin-diag-modelo">Aguardando</strong></div>
+                                <div><span>Webcam:</span> <strong id="admin-diag-camera">Aguardando</strong></div>
+                                <div><span>Envio GET:</span> <strong id="admin-diag-sync">Pronto</strong></div>
+                            </div>
+
+                            <button type="button" class="cobel-btn-adicionar" style="width:100%; margin-top:10px; background:#0284c7;" onclick="cobelEnviarContagemFilaGet(true)">📡 Testar Envio GET Agora</button>
+                        </div>
+                    </div>
+                </div>
+
                 <!-- ABA: AÇÕES -->
                 <div id="tab-acoes" class="cobel-tab-conteudo">
                     <h3>📊 Controle de Votação e Administração</h3>
@@ -482,7 +571,7 @@
         </div>
     </div>
 
-    <script src="script.js?v=3.19"></script>
+    <script src="script.js?v=3.20"></script>
 </body>
 
 </html>

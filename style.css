@@ -4916,7 +4916,7 @@ section.col-votacao h2 {
 }
 
 /* =========================================================================
-   🍽️ BADGE AO VIVO — FILA DO REFEITÓRIO NO TOPO (AO LADO DA LOGO PETROBRAS)
+   🍽️ BARGRAPH AO VIVO — FILA DO REFEITÓRIO NO TOPO (AO LADO DA LOGO PETROBRAS)
    ========================================================================= */
 .topo .lado-esquerdo {
     flex-direction: row !important;
@@ -4927,35 +4927,42 @@ section.col-votacao h2 {
 
 .fila-refeitorio-badge {
     display: flex;
-    align-items: center;
-    gap: 8px;
+    flex-direction: column;
+    gap: 5px;
     padding: 0.42vw 0.78vw;
     border-radius: 10px;
-    background: rgba(15, 23, 42, 0.72);
+    background: rgba(15, 23, 42, 0.78);
     border: 1px solid rgba(148, 163, 184, 0.25);
     border-left: 3px solid #22c55e;
-    font-size: clamp(0.72rem, 0.82vw, 0.92rem);
-    line-height: 1.2;
+    font-size: clamp(0.7rem, 0.78vw, 0.88rem);
+    line-height: 1.15;
     box-shadow: 0 2px 10px rgba(0, 0, 0, 0.28);
+    min-width: clamp(165px, 14vw, 235px);
     max-width: 100%;
 }
 
+.fila-topo-linha {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+}
+
+.fila-titulo-linha {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    min-width: 0;
+}
+
 .fila-refeitorio-badge .fila-dot {
-    width: 9px;
-    height: 9px;
+    width: 8px;
+    height: 8px;
     border-radius: 50%;
     flex-shrink: 0;
     background: #22c55e;
     box-shadow: 0 0 8px rgba(34, 197, 94, 0.7);
     animation: filaPulse 2s infinite;
-}
-
-.fila-refeitorio-badge .fila-info {
-    display: flex;
-    flex-direction: column;
-    gap: 2px;
-    min-width: 0;
-    text-align: left;
 }
 
 .fila-refeitorio-badge .fila-texto {
@@ -4964,52 +4971,182 @@ section.col-votacao h2 {
     white-space: nowrap;
 }
 
-.fila-refeitorio-badge .fila-tempo {
-    font-size: clamp(0.62rem, 0.68vw, 0.76rem);
-    color: #94a3b8;
+.fila-refeitorio-badge .fila-qtd {
+    font-weight: 800;
+    font-size: clamp(0.78rem, 0.9vw, 1rem);
+    color: #86efac;
     white-space: nowrap;
 }
 
-.fila-refeitorio-badge.nivel-livre {
-    border-left-color: #22c55e;
+.fila-bargraph {
+    display: grid;
+    grid-template-columns: repeat(10, 1fr);
+    gap: 3px;
+    width: 100%;
+    height: 9px;
 }
-.fila-refeitorio-badge.nivel-livre .fila-dot {
+
+.fila-bar-seg {
+    border-radius: 2px;
+    background: rgba(148, 163, 184, 0.18);
+    transition: background-color 0.25s ease, box-shadow 0.25s ease;
+}
+
+/* Cores progressivas de verde até vermelho conforme o segmento acende */
+.fila-bar-seg.ativo-1,
+.fila-bar-seg.ativo-2 {
     background: #22c55e;
-    box-shadow: 0 0 8px rgba(34, 197, 94, 0.7);
+    box-shadow: 0 0 6px rgba(34, 197, 94, 0.55);
 }
-
-.fila-refeitorio-badge.nivel-moderada {
-    border-left-color: #eab308;
+.fila-bar-seg.ativo-3 {
+    background: #4ade80;
+    box-shadow: 0 0 6px rgba(74, 222, 128, 0.55);
 }
-.fila-refeitorio-badge.nivel-moderada .fila-dot {
-    background: #eab308;
-    box-shadow: 0 0 8px rgba(234, 179, 8, 0.7);
+.fila-bar-seg.ativo-4 {
+    background: #a3e635;
+    box-shadow: 0 0 6px rgba(163, 230, 53, 0.55);
 }
-
-.fila-refeitorio-badge.nivel-alta {
-    border-left-color: #f97316;
+.fila-bar-seg.ativo-5 {
+    background: #facc15;
+    box-shadow: 0 0 6px rgba(250, 204, 21, 0.55);
 }
-.fila-refeitorio-badge.nivel-alta .fila-dot {
+.fila-bar-seg.ativo-6 {
+    background: #fbbf24;
+    box-shadow: 0 0 6px rgba(251, 191, 36, 0.55);
+}
+.fila-bar-seg.ativo-7 {
+    background: #f59e0b;
+    box-shadow: 0 0 6px rgba(245, 158, 11, 0.55);
+}
+.fila-bar-seg.ativo-8 {
     background: #f97316;
-    box-shadow: 0 0 8px rgba(249, 115, 22, 0.7);
+    box-shadow: 0 0 6px rgba(249, 115, 22, 0.6);
 }
+.fila-bar-seg.ativo-9 {
+    background: #ea580c;
+    box-shadow: 0 0 6px rgba(234, 88, 12, 0.65);
+}
+.fila-bar-seg.ativo-10 {
+    background: #ef4444;
+    box-shadow: 0 0 7px rgba(239, 68, 68, 0.75);
+}
+.fila-bar-seg.ativo-lotada {
+    background: #ef4444;
+    box-shadow: 0 0 8px rgba(239, 68, 68, 0.85);
+    animation: filaPulse 1.4s infinite;
+}
+
+.fila-rodape-linha {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    font-size: clamp(0.6rem, 0.66vw, 0.74rem);
+    color: #94a3b8;
+}
+
+.fila-status {
+    color: #cbd5e1;
+    font-weight: 600;
+    white-space: nowrap;
+}
+
+.fila-tempo {
+    white-space: nowrap;
+}
+
+.fila-refeitorio-badge.nivel-livre { border-left-color: #22c55e; }
+.fila-refeitorio-badge.nivel-livre .fila-dot { background: #22c55e; box-shadow: 0 0 8px rgba(34, 197, 94, 0.7); }
+.fila-refeitorio-badge.nivel-livre .fila-qtd { color: #86efac; }
+
+.fila-refeitorio-badge.nivel-moderada { border-left-color: #eab308; }
+.fila-refeitorio-badge.nivel-moderada .fila-dot { background: #eab308; box-shadow: 0 0 8px rgba(234, 179, 8, 0.7); }
+.fila-refeitorio-badge.nivel-moderada .fila-qtd { color: #fde047; }
+
+.fila-refeitorio-badge.nivel-alta { border-left-color: #f97316; }
+.fila-refeitorio-badge.nivel-alta .fila-dot { background: #f97316; box-shadow: 0 0 8px rgba(249, 115, 22, 0.7); }
+.fila-refeitorio-badge.nivel-alta .fila-qtd { color: #fdba74; }
 
 .fila-refeitorio-badge.nivel-lotada {
     border-left-color: #ef4444;
-    background: rgba(127, 29, 29, 0.42);
+    background: rgba(127, 29, 29, 0.45);
 }
-.fila-refeitorio-badge.nivel-lotada .fila-dot {
-    background: #ef4444;
-    box-shadow: 0 0 8px rgba(239, 68, 68, 0.8);
-}
+.fila-refeitorio-badge.nivel-lotada .fila-dot { background: #ef4444; box-shadow: 0 0 8px rgba(239, 68, 68, 0.85); }
+.fila-refeitorio-badge.nivel-lotada .fila-qtd { color: #fca5a5; }
 
 @keyframes filaPulse {
     0%, 100% { opacity: 1; transform: scale(1); }
     50% { opacity: 0.45; transform: scale(0.85); }
 }
 
+/* Estilos da aba Sensor Fila dentro do Painel Admin */
+.cobel-sensor-grid {
+    display: grid;
+    grid-template-columns: 1.3fr 1fr;
+    gap: 16px;
+}
+
+.cobel-sensor-stage {
+    position: relative;
+    width: 100%;
+    aspect-ratio: 16 / 9;
+    background: #020617;
+    border-radius: 10px;
+    overflow: hidden;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    border: 1px solid #cbd5e1;
+}
+
+.cobel-sensor-stage video,
+.cobel-sensor-stage canvas {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    object-fit: contain;
+}
+
+.cobel-sensor-placeholder {
+    color: #94a3b8;
+    font-size: 0.85rem;
+    text-align: center;
+    padding: 16px;
+    z-index: 1;
+}
+
+.cobel-sensor-leitura {
+    background: #f8fafc;
+    border: 1px solid #cbd5e1;
+    border-radius: 10px;
+    padding: 12px;
+    text-align: center;
+    margin-bottom: 12px;
+    color: #0f172a;
+}
+
+.cobel-sensor-numero {
+    font-size: 2.4rem;
+    font-weight: 800;
+    line-height: 1;
+    color: #006837;
+    margin-bottom: 4px;
+}
+
+.cobel-sensor-diag {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 6px;
+    font-size: 0.78rem;
+    background: #f1f5f9;
+    padding: 10px;
+    border-radius: 8px;
+    color: #334155;
+}
+
 @media (max-width: 768px) {
-    /* Mantém a logo Petrobras oculta no mobile, mas permite exibir o badge da fila no topo */
+    /* Mantém a logo Petrobras oculta no mobile, mas permite exibir o bargraph da fila no topo */
     .topo .lado-esquerdo {
         display: flex !important;
         justify-content: center !important;
@@ -5024,18 +5161,23 @@ section.col-votacao h2 {
 
     .fila-refeitorio-badge {
         width: 100%;
-        justify-content: center;
-        padding: 9px 14px;
+        min-width: 0;
+        padding: 10px 14px;
         font-size: 0.9rem;
         margin-top: 8px;
+        gap: 7px;
     }
 
-    .fila-refeitorio-badge .fila-texto,
-    .fila-refeitorio-badge .fila-tempo {
-        white-space: normal;
+    .fila-bargraph {
+        height: 11px;
+        gap: 4px;
     }
 
-    .fila-refeitorio-badge .fila-tempo {
+    .fila-rodape-linha {
         font-size: 0.76rem;
+    }
+
+    .cobel-sensor-grid {
+        grid-template-columns: 1fr;
     }
 }
