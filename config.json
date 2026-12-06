@@ -188,8 +188,12 @@
     {
       "tempo": 6000,
       "visivel": true,
-      "url": "imagens/buzinadeproa.jpg",
-      "legenda": "Foto da semana"
+      "url": "imagens/diadechurrasco.PNG",
+      "legenda": "",
+      "dataFim": "2026-12-06 13:00",
+      "diasSemana": [
+        "Dom"
+      ]
     }
   ],
   "destaques2": [
