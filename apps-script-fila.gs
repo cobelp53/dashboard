@@ -57,16 +57,16 @@ function formatarResposta(estado) {
     texto = 'Acima de 10 pessoas na fila';
     nivel = 'lotada';
   } else if (count === 1) {
-    texto = '~1 pessoa na fila';
+    texto = '1 pessoa na fila';
     nivel = 'livre';
   } else if (count >= 2 && count <= 3) {
-    texto = '~' + count + ' pessoas na fila';
+    texto = count + ' pessoas na fila';
     nivel = 'livre';
   } else if (count >= 4 && count <= 7) {
-    texto = '~' + count + ' pessoas na fila';
+    texto = count + ' pessoas na fila';
     nivel = 'moderada';
   } else if (count >= 8) {
-    texto = '~' + count + ' pessoas na fila';
+    texto = count + ' pessoas na fila';
     nivel = 'alta';
   }
 

@@ -4826,10 +4826,10 @@ window.addEventListener('load', () => {
 function formatarTextoFilaDashboard(qtd) {
     if (qtd > 10) return { texto: 'Acima de 10 pessoas na fila', nivel: 'lotada' };
     if (qtd <= 0) return { texto: 'Sem fila no momento', nivel: 'livre' };
-    if (qtd === 1) return { texto: '~1 pessoa na fila', nivel: 'livre' };
-    if (qtd <= 3) return { texto: `~${qtd} pessoas na fila`, nivel: 'livre' };
-    if (qtd <= 7) return { texto: `~${qtd} pessoas na fila`, nivel: 'moderada' };
-    return { texto: `~${qtd} pessoas na fila`, nivel: 'alta' };
+    if (qtd === 1) return { texto: '1 pessoa na fila', nivel: 'livre' };
+    if (qtd <= 3) return { texto: `${qtd} pessoas na fila`, nivel: 'livre' };
+    if (qtd <= 7) return { texto: `${qtd} pessoas na fila`, nivel: 'moderada' };
+    return { texto: `${qtd} pessoas na fila`, nivel: 'alta' };
 }
 
 function formatarTempoRelativoFila(idadeSegundos) {
@@ -4868,12 +4868,12 @@ function renderizarBadgeFilaRefeitorio(dados) {
     const nivel = dados.nivel || info.nivel;
 
     badge.className = `fila-refeitorio-badge nivel-${nivel}`;
-    textoEl.textContent = '🍽️ Fila Refeitório';
+    textoEl.textContent = '🍽️ Fila do Refeitório';
     if (qtdEl) {
-        qtdEl.textContent = acimaDe10 ? '10+' : (qtdExibida === 0 ? '0' : `~${qtdExibida}`);
+        qtdEl.textContent = acimaDe10 ? '10+' : String(qtdExibida);
     }
     if (statusEl) {
-        statusEl.textContent = acimaDe10 ? 'Acima de 10 pessoas' : (dados.texto || info.texto);
+        statusEl.textContent = acimaDe10 ? 'Acima de 10 pessoas' : info.texto;
     }
     tempoEl.textContent = formatarTempoRelativoFila(idadeSegundos);
 
