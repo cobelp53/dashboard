@@ -5411,3 +5411,75 @@ body.tema-natal .natal-neve-layer {
         display: none !important;
     }
 }
+
+/* =========================================================================
+   🖼️ BANNERS SEM CORTE (PROPORÇÃO ORIGINAL + FUNDO AMBIENTE DESFOCADO)
+   ========================================================================= */
+.carrossel > .slide-imagem-wrap {
+    width: 100%;
+    height: 100%;
+    position: absolute;
+    top: 0;
+    left: 0;
+    opacity: 0;
+    transition: opacity 0.8s ease-in-out;
+    overflow: hidden;
+    background: #0b1120;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    z-index: 1;
+}
+
+.carrossel > .slide-imagem-wrap.ativa {
+    opacity: 1 !important;
+    z-index: 2;
+}
+
+.slide-imagem-bg {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    object-position: center;
+    filter: blur(22px) brightness(0.55) saturate(1.18);
+    transform: scale(1.14);
+    pointer-events: none;
+    z-index: 1;
+}
+
+.slide-imagem-frente {
+    position: relative;
+    width: 100%;
+    height: 100%;
+    object-fit: contain;
+    object-position: center;
+    z-index: 2;
+    filter: drop-shadow(0 6px 24px rgba(0, 0, 0, 0.45));
+}
+
+/* Vídeos também preservam proporção sem corte */
+.carrossel > video {
+    object-fit: contain !important;
+    background: #0b1120;
+}
+
+@media (max-width: 768px) {
+    .carrossel > .slide-imagem-wrap {
+        position: absolute !important;
+        top: 0;
+        left: 0;
+        width: 100% !important;
+        height: 100% !important;
+        opacity: 0;
+        transition: opacity 0.5s ease;
+    }
+
+    .carrossel > .slide-imagem-wrap.ativa {
+        position: relative !important;
+        height: clamp(240px, 68vw, 380px) !important;
+        opacity: 1 !important;
+        z-index: 5 !important;
+    }
+}

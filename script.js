@@ -507,6 +507,34 @@ function configurarRecuperacaoImagem(img, urlOriginal) {
     };
 }
 
+function criarSlideImagemComFundoBlur(url, ativa) {
+    const wrap = document.createElement('div');
+    wrap.className = `slide-imagem-wrap ${ativa ? 'ativa' : ''}`;
+
+    const urlResolvida = montarUrlMidiaCarrossel(url);
+
+    const bg = document.createElement('img');
+    bg.className = 'slide-imagem-bg';
+    bg.alt = '';
+    bg.setAttribute('aria-hidden', 'true');
+    bg.src = urlResolvida;
+
+    const img = document.createElement('img');
+    img.className = 'slide-imagem-frente';
+    configurarRecuperacaoImagem(img, url);
+    img.src = urlResolvida;
+
+    const onloadOriginal = img.onload;
+    img.onload = (ev) => {
+        if (bg.src !== img.src) bg.src = img.src;
+        if (onloadOriginal) onloadOriginal(ev);
+    };
+
+    wrap.appendChild(bg);
+    wrap.appendChild(img);
+    return wrap;
+}
+
 function renderizarCarrossel() {
     const container = document.getElementById('carrossel-imagens');
     if (!container) return;
@@ -701,11 +729,7 @@ function renderizarCarrossel() {
                 video.setAttribute('webkit-playsinline', '');
                 container.appendChild(video);
             } else {
-                const img = document.createElement('img');
-                configurarRecuperacaoImagem(img, item.url);
-                img.src = montarUrlMidiaCarrossel(item.url);
-                img.className = i === 0 ? 'ativa' : '';
-                container.appendChild(img);
+                container.appendChild(criarSlideImagemComFundoBlur(item.url, i === 0));
             }
         } else if (item.texto) {
             // Slide de texto puro estilizado com auto-ajuste de fonte
@@ -819,9 +843,10 @@ function mudarSlide(direcao) {
         ajustarAlturaCarrosselMobile(novoSlide);
 
         // Se o slide de imagem falhou antes, tenta recarregar automaticamente ao voltar a ele
-        if (novoSlide.tagName === 'IMG' && novoSlide.dataset.falhou === 'true' && novoSlide.dataset.urlOriginal) {
-            novoSlide.dataset.tentativas = '0';
-            novoSlide.src = montarUrlMidiaCarrossel(novoSlide.dataset.urlOriginal, Date.now());
+        const imgSlide = novoSlide.tagName === 'IMG' ? novoSlide : novoSlide.querySelector('.slide-imagem-frente');
+        if (imgSlide && imgSlide.dataset.falhou === 'true' && imgSlide.dataset.urlOriginal) {
+            imgSlide.dataset.tentativas = '0';
+            imgSlide.src = montarUrlMidiaCarrossel(imgSlide.dataset.urlOriginal, Date.now());
         }
 
         // Se o novo slide for vídeo, reinicia e reproduz
@@ -960,11 +985,7 @@ function renderizarCarrossel2() {
                 video.setAttribute('webkit-playsinline', '');
                 container.appendChild(video);
             } else {
-                const img = document.createElement('img');
-                configurarRecuperacaoImagem(img, item.url);
-                img.src = montarUrlMidiaCarrossel(item.url);
-                img.className = i === 0 ? 'ativa' : '';
-                container.appendChild(img);
+                container.appendChild(criarSlideImagemComFundoBlur(item.url, i === 0));
             }
         } else if (item.texto) {
             const div = document.createElement('div');
@@ -1044,9 +1065,10 @@ function mudarSlide2(direcao) {
     const novoSlide = slides[indiceImagem2];
     if (novoSlide) {
         novoSlide.classList.add('ativa');
-        if (novoSlide.tagName === 'IMG' && novoSlide.dataset.falhou === 'true' && novoSlide.dataset.urlOriginal) {
-            novoSlide.dataset.tentativas = '0';
-            novoSlide.src = montarUrlMidiaCarrossel(novoSlide.dataset.urlOriginal, Date.now());
+        const imgSlide2 = novoSlide.tagName === 'IMG' ? novoSlide : novoSlide.querySelector('.slide-imagem-frente');
+        if (imgSlide2 && imgSlide2.dataset.falhou === 'true' && imgSlide2.dataset.urlOriginal) {
+            imgSlide2.dataset.tentativas = '0';
+            imgSlide2.src = montarUrlMidiaCarrossel(imgSlide2.dataset.urlOriginal, Date.now());
         }
         if (novoSlide.tagName === 'VIDEO') {
             novoSlide.currentTime = 0;
