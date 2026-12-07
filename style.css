@@ -5520,3 +5520,32 @@ body.tema-natal .natal-neve-layer {
         z-index: 5 !important;
     }
 }
+
+/* =========================================================================
+   📅 PROGRAMAÇÃO DE BORDO — DIVISÃO FLEXÍVEL E AUTO-AJUSTE SEM CORTAR ITENS
+   ========================================================================= */
+@media (min-width: 769px) {
+    .col-programacao .prog-bloco {
+        display: flex;
+        flex-direction: column;
+        min-height: 0;
+        overflow: hidden;
+    }
+
+    .col-programacao .lista-programacao {
+        overflow: hidden;
+        min-height: 0;
+        justify-content: space-between;
+    }
+
+    .col-programacao .lista-programacao li {
+        min-height: 0;
+        flex-shrink: 0;
+    }
+
+    .col-programacao .lista-programacao li .hora,
+    .col-programacao .lista-programacao li .dia {
+        flex-shrink: 0;
+        font-weight: 700;
+    }
+}

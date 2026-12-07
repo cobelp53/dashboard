@@ -255,6 +255,93 @@ function renderizarProgramacao() {
 
     // Aplica o destaque inicial
     destacarEventoAtual();
+
+    // Auto-ajusta divisão de altura e tamanho das fontes (Refeitório e Esta Semana) no PC/TV
+    requestAnimationFrame(() => ajustarFontesProgramacaoBordo());
+}
+
+/**
+ * Divide proporcionalmente o espaço entre "Refeitório" e "Esta Semana" no PC/TV
+ * e calcula o maior tamanho de fonte possível para que nenhum item/dia seja cortado.
+ */
+function ajustarFontesProgramacaoBordo() {
+    const blocoDia = document.querySelector('.col-programacao .prog-bloco.dia');
+    const blocoSemana = document.querySelector('.col-programacao .prog-bloco.semana');
+    const ulDia = document.getElementById('lista-programacao-dia');
+    const ulSemana = document.getElementById('lista-programacao-semana');
+    if (!blocoDia || !blocoSemana || !ulDia || !ulSemana) return;
+
+    // No mobile, remove estilos inline para manter o fluxo natural
+    if (window.innerWidth <= 768) {
+        [blocoDia, blocoSemana].forEach(b => { b.style.flex = ''; });
+        [ulDia, ulSemana].forEach(ul => {
+            ul.style.gap = '';
+            ul.querySelectorAll('li').forEach(li => {
+                li.style.fontSize = '';
+                li.style.padding = '';
+                li.style.lineHeight = '';
+            });
+        });
+        return;
+    }
+
+    // 1. Estima o peso visual (linhas aproximadas) de cada bloco para dividir o espaço com justiça
+    const estimarPesoLista = (ul) => {
+        const itens = Array.from(ul.querySelectorAll('li'));
+        if (!itens.length) return 1;
+        return itens.reduce((soma, li) => {
+            const len = (li.textContent || '').trim().length;
+            return soma + (len > 36 ? 1.85 : len > 24 ? 1.3 : 1);
+        }, 0);
+    };
+
+    const pesoDia = estimarPesoLista(ulDia);
+    const pesoSemana = estimarPesoLista(ulSemana);
+    const somaPesos = Math.max(1, pesoDia + pesoSemana);
+    const propDia = Math.max(0.32, Math.min(0.62, pesoDia / somaPesos));
+    const propSemana = 1 - propDia;
+
+    blocoDia.style.flex = `${propDia.toFixed(3)} 1 0%`;
+    blocoSemana.style.flex = `${propSemana.toFixed(3)} 1 0%`;
+
+    // 2. Busca binária do maior font-size que cabe 100% sem cortar o último item em cada bloco
+    const ajustarBloco = (ul) => {
+        const itens = Array.from(ul.querySelectorAll('li'));
+        if (!itens.length) return;
+        const alturaDisponivel = ul.clientHeight;
+        if (alturaDisponivel < 30) return;
+
+        let minPx = 8.5;
+        let maxPx = Math.min(22, Math.max(14, window.innerWidth * 0.0115));
+        let melhorPx = minPx;
+
+        const aplicarTamanho = (px) => {
+            const padV = Math.max(1.5, px * 0.2);
+            const padH = Math.max(4, px * 0.42);
+            const gapPx = Math.max(1.5, px * 0.22);
+            ul.style.gap = `${gapPx.toFixed(1)}px`;
+            itens.forEach(li => {
+                li.style.fontSize = `${px.toFixed(2)}px`;
+                li.style.padding = `${padV.toFixed(1)}px ${padH.toFixed(1)}px`;
+                li.style.lineHeight = px < 11 ? '1.12' : '1.2';
+            });
+        };
+
+        for (let iter = 0; iter < 12; iter++) {
+            const meio = (minPx + maxPx) / 2;
+            aplicarTamanho(meio);
+            if (ul.scrollHeight <= alturaDisponivel + 1) {
+                melhorPx = meio;
+                minPx = meio;
+            } else {
+                maxPx = meio;
+            }
+        }
+        aplicarTamanho(melhorPx);
+    };
+
+    ajustarBloco(ulDia);
+    ajustarBloco(ulSemana);
 }
 
 
@@ -4822,6 +4909,7 @@ document.addEventListener('DOMContentLoaded', async () => {
 
     adaptarLinkVotacaoMobile();
     window.addEventListener('resize', adaptarLinkVotacaoMobile);
+    window.addEventListener('resize', () => requestAnimationFrame(ajustarFontesProgramacaoBordo));
 
     iniciarCarrossel();
     iniciarCarrossel2();
@@ -4881,6 +4969,7 @@ document.addEventListener('DOMContentLoaded', async () => {
 // Redundância segura caso algum recurso dispare apenas no load
 window.addEventListener('load', () => {
     iniciarVerificadorAtualizacoes();
+    ajustarFontesProgramacaoBordo();
 });
 
 // =========================================================================
