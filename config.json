@@ -219,11 +219,11 @@
     {
       "tempo": 7000,
       "visivel": true,
-      "url": "imagens/hojetemkaraoke.PNG",
-      "legenda": "",
       "diasSemana": [
         "Seg"
-      ]
+      ],
+      "url": "imagens/hojetemkaraoke.PNG",
+      "legenda": ""
     }
   ],
   "destaques2": [
