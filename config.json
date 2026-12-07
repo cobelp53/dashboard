@@ -71,7 +71,9 @@
     "fila": {
       "urlAppsScriptFila": "https://script.google.com/macros/s/AKfycbwyJ-nFmlA-it0NxffbCNDoYKhidkIxQxNV9Ne9HldtB4wxgx6HlkY4We3xmxiuvEr-vA/exec",
       "frequenciaAtualizacaoMs": 30000,
-      "validadeMaximaSegundos": 600
+      "validadeMaximaSegundos": 600,
+      "inicioContagem": 7,
+      "limiteMaximo": 20
     },
     "temaNatal": true
   },
