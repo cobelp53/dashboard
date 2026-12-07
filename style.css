@@ -5222,8 +5222,18 @@ body.tema-natal .topo {
     z-index: 900;
 }
 
-body.tema-natal .natal-luzes-frame {
+body.tema-natal .natal-luzes-frame,
+body.tema-evento-ativo .natal-luzes-frame {
     display: block;
+}
+
+.natal-bandeirinha {
+    width: 0;
+    height: 0;
+    border-left: 7px solid transparent;
+    border-right: 7px solid transparent;
+    border-top: 14px solid #facc15;
+    filter: drop-shadow(0 2px 3px rgba(0, 0, 0, 0.4));
 }
 
 .natal-fio {
@@ -5322,7 +5332,8 @@ body.tema-natal .natal-luzes-frame {
     z-index: 899;
 }
 
-body.tema-natal .natal-neve-layer {
+body.tema-natal .natal-neve-layer,
+body.tema-evento-ativo .natal-neve-layer {
     display: block;
 }
 

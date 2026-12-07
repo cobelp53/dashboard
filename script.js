@@ -2138,8 +2138,10 @@ async function cobelOrgExcluirMidia(path) {
  */
 function cobelPopulaFormularios() {
     // 1. Configurações Gerais
-    const chkTemaNatal = document.getElementById('cfg-temaNatal');
-    if (chkTemaNatal) chkTemaNatal.checked = CONFIG_GLOBAL.temaNatal !== false;
+    const selTemaEvento = document.getElementById('cfg-temaEvento');
+    const selIntensidadeTema = document.getElementById('cfg-intensidadeTema');
+    if (selTemaEvento) selTemaEvento.value = obterTemaEventoDashboardAtual();
+    if (selIntensidadeTema) selIntensidadeTema.value = CONFIG_GLOBAL.intensidadeTema || 'media';
     const { inicio: filaInicio, maxLimite: filaMax } = cobelObterLimitesSensorLocal();
     const inpSensorInicio = document.getElementById('admin-sensor-inicio');
     const inpSensorMax = document.getElementById('admin-sensor-max');
@@ -2748,11 +2750,16 @@ async function cobelSalvarConfiguracaoCompleta() {
     cobelLerListasDaMemoriaHTML();
     
     // 2. Lê as configurações gerais dos inputs
-    const chkTemaNatal = document.getElementById('cfg-temaNatal');
-    if (chkTemaNatal) {
-        CONFIG_GLOBAL.temaNatal = chkTemaNatal.checked;
-        aplicarTemaNatal(CONFIG_GLOBAL.temaNatal);
+    const selTemaEvento = document.getElementById('cfg-temaEvento');
+    const selIntensidadeTema = document.getElementById('cfg-intensidadeTema');
+    if (selTemaEvento) {
+        CONFIG_GLOBAL.temaEvento = selTemaEvento.value || 'nenhum';
+        CONFIG_GLOBAL.temaNatal = CONFIG_GLOBAL.temaEvento === 'natal';
     }
+    if (selIntensidadeTema) {
+        CONFIG_GLOBAL.intensidadeTema = selIntensidadeTema.value || 'media';
+    }
+    aplicarTemaEventoDashboard(obterTemaEventoDashboardAtual(), CONFIG_GLOBAL.intensidadeTema || 'media');
     const inpSensorInicio = document.getElementById('admin-sensor-inicio');
     const inpSensorMax = document.getElementById('admin-sensor-max');
     if (!CONFIG_GLOBAL.fila) CONFIG_GLOBAL.fila = { ...FILA_REFEITORIO_PADRAO };
@@ -3239,7 +3246,7 @@ async function verificarAtualizacaoConfig() {
             versaoMidiaCarrossel = Date.now();
 
             inicializarTextosInterface();
-            aplicarTemaNatal(CONFIG_GLOBAL.temaNatal !== false);
+            aplicarTemaEventoDashboard(obterTemaEventoDashboardAtual(), CONFIG_GLOBAL.intensidadeTema || 'media');
             renderizarProgramacao();
             atualizarStatusFilaRefeitorio();
 
@@ -4899,7 +4906,7 @@ document.addEventListener('DOMContentLoaded', async () => {
     // 1. Renderiza IMEDIATAMENTE toda a interface, programação e carrosséis
     // (não bloqueia a tela esperando APIs externas como Google Apps Script ou ESPN)
     inicializarTextosInterface();
-    aplicarTemaNatal(CONFIG_GLOBAL.temaNatal !== false);
+    aplicarTemaEventoDashboard(obterTemaEventoDashboardAtual(), CONFIG_GLOBAL.intensidadeTema || 'media');
     atualizarDataHora();
     setInterval(atualizarDataHora, CONFIG_GLOBAL.sistemas.frequenciaRelogioMs);
 
@@ -5473,62 +5480,123 @@ async function atualizarStatusFilaRefeitorio() {
 }
 
 // =========================================================================
-// 🎄 TEMA DE NATAL (PISCA-PISCA NA TELA, CHAPÉU NA LOGO COBEL E NEVE SUTIL)
+// 🎉 TEMAS FESTIVOS (NATAL, RÉVEILLON, CARNAVAL, PÁSCOA, JUNINA) + INTENSIDADE
 // =========================================================================
-let natalDecoracaoConstruida = false;
+function obterTemaEventoDashboardAtual() {
+    if (CONFIG_GLOBAL && typeof CONFIG_GLOBAL.temaEvento === 'string') {
+        return CONFIG_GLOBAL.temaEvento;
+    }
+    return (CONFIG_GLOBAL && CONFIG_GLOBAL.temaNatal === false) ? 'nenhum' : 'natal';
+}
 
-function construirDecoracaoNatal() {
-    if (natalDecoracaoConstruida) return;
-    natalDecoracaoConstruida = true;
+function aplicarTemaEventoDashboard(tema, intensidade) {
+    const t = (tema || 'nenhum').toLowerCase();
+    const nivel = (intensidade || (CONFIG_GLOBAL && CONFIG_GLOBAL.intensidadeTema) || 'media').toLowerCase();
+
+    document.body.classList.toggle('tema-natal', t === 'natal');
+    document.body.classList.toggle('tema-evento-ativo', t !== 'nenhum');
+    document.body.setAttribute('data-tema-evento', t);
+    document.body.setAttribute('data-tema-intensidade', nivel);
 
     const frame = document.getElementById('natal-luzes-frame');
-    if (frame) {
-        const cores = ['cor-vermelho', 'cor-dourado', 'cor-verde', 'cor-azul'];
+    const neve = document.getElementById('natal-neve-layer');
+    if (!frame || !neve) return;
+
+    frame.innerHTML = '';
+    neve.innerHTML = '';
+    if (t === 'nenhum') return;
+
+    const presetsIntensidade = {
+        baixa: { qtdParticulas: 10, opacidadeBase: 0.16, brilhoMult: 0.55, qtdH: 18, qtdV: 9, tamanhoExtra: -1 },
+        media: { qtdParticulas: 20, opacidadeBase: 0.28, brilhoMult: 1.0, qtdH: 28, qtdV: 14, tamanhoExtra: 0 },
+        alta: { qtdParticulas: 36, opacidadeBase: 0.46, brilhoMult: 1.45, qtdH: 36, qtdV: 18, tamanhoExtra: 2 }
+    };
+    const intCfg = presetsIntensidade[nivel] || presetsIntensidade.media;
+
+    const paletas = {
+        natal: {
+            luzes: ['#ff4d4f', '#fde047', '#4ade80', '#38bdf8'],
+            simbolos: ['❄', '•', '✦'],
+            coresParticulas: ['#e0f2fe', '#ffffff', '#bae6fd']
+        },
+        reveillon: {
+            luzes: ['#fde047', '#f59e0b', '#fef08a', '#ffffff'],
+            simbolos: ['✦', '★', '•'],
+            coresParticulas: ['#fde047', '#fef08a', '#fbbf24']
+        },
+        carnaval: {
+            luzes: ['#f43f5e', '#facc15', '#22c55e', '#38bdf8', '#a855f7'],
+            simbolos: ['●', '◆', '★'],
+            coresParticulas: ['#f43f5e', '#facc15', '#22c55e', '#38bdf8', '#c084fc']
+        },
+        pascoa: {
+            luzes: ['#f9a8d4', '#fde68a', '#a7f3d0', '#bfdbfe'],
+            simbolos: ['✦', '•', '✿'],
+            coresParticulas: ['#fbcfe8', '#fef08a', '#a7f3d0', '#ddd6fe']
+        },
+        junina: {
+            bandeirinhas: ['#ef4444', '#facc15', '#22c55e', '#3b82f6', '#f97316', '#ec4899'],
+            simbolos: ['✦', '•'],
+            coresParticulas: ['#fde047', '#fb923c']
+        }
+    };
+
+    const cfg = paletas[t];
+    if (!cfg) return;
+
+    if (cfg.bandeirinhas) {
+        const fioTopo = document.createElement('div');
+        fioTopo.className = 'natal-fio natal-fio-topo';
+        fioTopo.style.borderTopColor = 'rgba(250, 204, 21, 0.45)';
+        fioTopo.style.opacity = nivel === 'baixa' ? '0.7' : '1';
+        for (let i = 0; i < intCfg.qtdH; i++) {
+            const b = document.createElement('span');
+            b.className = 'natal-bandeirinha';
+            b.style.borderTopColor = cfg.bandeirinhas[i % cfg.bandeirinhas.length];
+            fioTopo.appendChild(b);
+        }
+        frame.appendChild(fioTopo);
+    } else if (cfg.luzes) {
+        const glowBlur = Math.round(8 * intCfg.brilhoMult);
+        const glowSpread = Math.max(1, Math.round(2 * intCfg.brilhoMult));
         const criarFio = (classeFio, qtd) => {
             const fio = document.createElement('div');
             fio.className = `natal-fio ${classeFio}`;
+            fio.style.opacity = nivel === 'baixa' ? '0.68' : '1';
             for (let i = 0; i < qtd; i++) {
                 const lamp = document.createElement('span');
-                const cor = cores[i % cores.length];
-                const delay = ((i % 4) * 0.45).toFixed(2);
-                lamp.className = `natal-lampada ${cor}`;
-                lamp.style.animationDelay = `${delay}s`;
+                const cor = cfg.luzes[i % cfg.luzes.length];
+                lamp.className = 'natal-lampada';
+                lamp.style.background = cor;
+                lamp.style.boxShadow = `0 0 ${glowBlur}px ${glowSpread}px ${cor}cc`;
+                lamp.style.animationDelay = `${((i % 4) * 0.45).toFixed(2)}s`;
                 fio.appendChild(lamp);
             }
             return fio;
         };
 
-        frame.innerHTML = '';
-        frame.appendChild(criarFio('natal-fio-topo', 28));
-        frame.appendChild(criarFio('natal-fio-base', 28));
-        frame.appendChild(criarFio('natal-fio-esq', 14));
-        frame.appendChild(criarFio('natal-fio-dir', 14));
+        frame.appendChild(criarFio('natal-fio-topo', intCfg.qtdH));
+        frame.appendChild(criarFio('natal-fio-base', intCfg.qtdH));
+        frame.appendChild(criarFio('natal-fio-esq', intCfg.qtdV));
+        frame.appendChild(criarFio('natal-fio-dir', intCfg.qtdV));
     }
 
-    const neve = document.getElementById('natal-neve-layer');
-    if (neve) {
-        neve.innerHTML = '';
-        const totalFlocos = 18;
-        for (let i = 0; i < totalFlocos; i++) {
-            const floco = document.createElement('span');
-            floco.className = 'natal-floco';
-            floco.textContent = i % 3 === 0 ? '❄' : '•';
-            floco.style.left = `${((i * 5.7 + 2) % 98).toFixed(1)}%`;
-            floco.style.fontSize = i % 3 === 0 ? `${10 + (i % 4) * 3}px` : `${6 + (i % 3) * 2}px`;
-            floco.style.animationDuration = `${12 + (i % 6) * 2.5}s`;
-            floco.style.animationDelay = `${-(i * 1.4).toFixed(1)}s`;
-            floco.style.opacity = `${(0.22 + (i % 4) * 0.08).toFixed(2)}`;
-            neve.appendChild(floco);
-        }
+    for (let i = 0; i < intCfg.qtdParticulas; i++) {
+        const floco = document.createElement('span');
+        floco.className = 'natal-floco';
+        floco.textContent = cfg.simbolos[i % cfg.simbolos.length];
+        floco.style.left = `${((i * (96 / intCfg.qtdParticulas) + (i % 3) * 1.4 + 1.5) % 98).toFixed(1)}%`;
+        floco.style.color = cfg.coresParticulas[i % cfg.coresParticulas.length];
+        floco.style.fontSize = `${Math.max(7, 9 + (i % 4) * 3 + intCfg.tamanhoExtra)}px`;
+        floco.style.animationDuration = `${11 + (i % 6) * 2.3}s`;
+        floco.style.animationDelay = `${-(i * 1.2).toFixed(1)}s`;
+        floco.style.opacity = `${Math.min(0.85, intCfg.opacidadeBase + (i % 4) * 0.08).toFixed(2)}`;
+        neve.appendChild(floco);
     }
 }
 
 function aplicarTemaNatal(ativo) {
-    const ligar = Boolean(ativo);
-    if (ligar) {
-        construirDecoracaoNatal();
-    }
-    document.body.classList.toggle('tema-natal', ligar);
+    aplicarTemaEventoDashboard(ativo ? 'natal' : 'nenhum', (CONFIG_GLOBAL && CONFIG_GLOBAL.intensidadeTema) || 'media');
 }
 
 // Teclado numérico virtual do popup de senha (PC — digitação só com mouse)

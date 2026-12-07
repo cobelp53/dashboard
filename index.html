@@ -7,7 +7,7 @@
     <title>P53 - Painel de Notícias & Comunicações</title>
     <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
     <script src="https://cdn.jsdelivr.net/npm/chartjs-plugin-datalabels@2.0.0"></script>
-    <link rel="stylesheet" href="style.css?v=3.19">
+    <link rel="stylesheet" href="style.css?v=3.20">
 </head>
 
 <body>
@@ -263,12 +263,29 @@
                 <div id="tab-geral" class="cobel-tab-conteudo active">
                     <h3>⚙️ Configurações Gerais de Texto e Links</h3>
                     <div class="cobel-admin-card-acoes" style="margin-bottom: 16px; background: linear-gradient(135deg, rgba(220, 38, 38, 0.08), rgba(22, 163, 74, 0.08)); border: 1px solid rgba(220, 38, 38, 0.25);">
-                        <label style="display:flex; align-items:center; gap:10px; cursor:pointer; font-weight:700; color:#0f172a; margin:0;">
-                            <input type="checkbox" id="cfg-temaNatal" style="width:18px; height:18px; cursor:pointer;" onchange="aplicarTemaNatal(this.checked)">
-                            🎄 Ativar Tema de Natal (pisca-pisca nas bordas, chapéu de Papai Noel na logo COBEL e neve sutil)
-                        </label>
-                        <span style="display:block; margin-top:5px; font-size:0.8rem; color:#475569;">
-                            Salve as alterações no GitHub para ativar ou desativar em todas as TVs e celulares.
+                        <div class="cobel-form-grid-2" style="margin-bottom: 6px;">
+                            <div class="cobel-form-grupo" style="margin-bottom: 0;">
+                                <label for="cfg-temaEvento" style="font-weight:700; color:#0f172a;">🎉 Tema Festivo (prévia ao vivo):</label>
+                                <select id="cfg-temaEvento" onchange="aplicarTemaEventoDashboard(this.value, document.getElementById('cfg-intensidadeTema').value)" style="padding:8px; border-radius:8px; border:1px solid #cbd5e1;">
+                                    <option value="nenhum">⚪ Nenhum (Padrão)</option>
+                                    <option value="natal">🎄 Natal (pisca-pisca, chapéu COBEL e neve)</option>
+                                    <option value="reveillon">🎆 Réveillon (estrelas e brilho dourado)</option>
+                                    <option value="carnaval">🎭 Carnaval (confetes e luzes coloridas)</option>
+                                    <option value="pascoa">🐰 Páscoa (tons pastel e brilhos suaves)</option>
+                                    <option value="junina">🌽 Festa Junina (bandeirinhas no topo)</option>
+                                </select>
+                            </div>
+                            <div class="cobel-form-grupo" style="margin-bottom: 0;">
+                                <label for="cfg-intensidadeTema" style="font-weight:700; color:#0f172a;">✨ Intensidade dos Efeitos:</label>
+                                <select id="cfg-intensidadeTema" onchange="aplicarTemaEventoDashboard(document.getElementById('cfg-temaEvento').value, this.value)" style="padding:8px; border-radius:8px; border:1px solid #cbd5e1;">
+                                    <option value="baixa">🌙 Discreto (Baixa)</option>
+                                    <option value="media" selected>✨ Moderado (Média)</option>
+                                    <option value="alta">🎉 Festivo (Alta)</option>
+                                </select>
+                            </div>
+                        </div>
+                        <span style="display:block; margin-top:4px; font-size:0.8rem; color:#475569;">
+                            Salve as alterações no GitHub para aplicar o tema e a intensidade em todas as TVs e celulares.
                         </span>
                     </div>
                     <div class="cobel-form-grupo">
@@ -623,7 +640,7 @@
         </div>
     </div>
 
-    <script src="script.js?v=3.28"></script>
+    <script src="script.js?v=3.29"></script>
 </body>
 
 </html>
