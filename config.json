@@ -156,7 +156,6 @@
       "tempo": 3000,
       "visivel": true,
       "diasSemana": [
-        "Seg",
         "Ter",
         "Qua"
       ],
@@ -216,6 +215,15 @@
       ],
       "url": "imagens/karaoke.MP4",
       "legenda": "E tem Karaokê às segundas feiras!!!"
+    },
+    {
+      "tempo": 7000,
+      "visivel": true,
+      "url": "imagens/hojetemkaraoke.PNG",
+      "legenda": "",
+      "diasSemana": [
+        "Seg"
+      ]
     }
   ],
   "destaques2": [
@@ -233,19 +241,24 @@
     },
     {
       "tempo": 10000,
-      "visivel": true,
+      "visivel": false,
       "titulo": "Bem estar e lazer em evolução",
       "texto": "<br>Confira as atualizações que estão transformando nossos espaços de convivência:<br><br>🎮 Nossa Sala de Jogos já está disponível! E temos fliperamas, ping-pong, mesa de carteado, Pebolim, dominó, xadrez, etc... <br><br>⚽ Reforma da Quadra: As obras na quadra estão a todo vapor! Estamos renovando a estrutura para garantir partidas com mais qualidade e segurança.<br><br>"
     },
     {
       "visivel": true,
       "diasSemana": [
+        "Dom",
         "Seg",
+        "Ter",
         "Qua",
+        "Qui",
+        "Sex",
         "Sab"
       ],
-      "url": "imagens/pordosol.MP4",
-      "legenda": ""
+      "url": "imagens/divulgacaocontagem.PNG",
+      "legenda": "",
+      "tempo": 10000
     }
   ]
 }
