@@ -7,7 +7,7 @@
     <title>P53 - Painel de Notícias & Comunicações</title>
     <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
     <script src="https://cdn.jsdelivr.net/npm/chartjs-plugin-datalabels@2.0.0"></script>
-    <link rel="stylesheet" href="style.css?v=3.14">
+    <link rel="stylesheet" href="style.css?v=3.15">
 </head>
 
 <body>
@@ -207,6 +207,20 @@
             <p>Insira a senha de administração COBEL:</p>
             <input type="password" id="cobel-campo-senha" placeholder="Senha"
                 onkeydown="if(event.key === 'Enter') cobelVerificarSenha()">
+            <div class="cobel-teclado-numerico" aria-label="Teclado numérico virtual">
+                <button type="button" class="cobel-tecla-num" onclick="cobelTeclaSenha('1')">1</button>
+                <button type="button" class="cobel-tecla-num" onclick="cobelTeclaSenha('2')">2</button>
+                <button type="button" class="cobel-tecla-num" onclick="cobelTeclaSenha('3')">3</button>
+                <button type="button" class="cobel-tecla-num" onclick="cobelTeclaSenha('4')">4</button>
+                <button type="button" class="cobel-tecla-num" onclick="cobelTeclaSenha('5')">5</button>
+                <button type="button" class="cobel-tecla-num" onclick="cobelTeclaSenha('6')">6</button>
+                <button type="button" class="cobel-tecla-num" onclick="cobelTeclaSenha('7')">7</button>
+                <button type="button" class="cobel-tecla-num" onclick="cobelTeclaSenha('8')">8</button>
+                <button type="button" class="cobel-tecla-num" onclick="cobelTeclaSenha('9')">9</button>
+                <button type="button" class="cobel-tecla-num cobel-tecla-acao" onclick="cobelTeclaSenha('limpar')">Limpar</button>
+                <button type="button" class="cobel-tecla-num" onclick="cobelTeclaSenha('0')">0</button>
+                <button type="button" class="cobel-tecla-num cobel-tecla-acao" onclick="cobelTeclaSenha('apagar')" aria-label="Apagar">⌫</button>
+            </div>
             <div class="cobel-modal-botoes">
                 <button class="cobel-btn-cancelar" onclick="cobelFecharAcesso()">Cancelar</button>
                 <button class="cobel-btn-confirmar" onclick="cobelVerificarSenha()">Entrar</button>
@@ -515,8 +529,11 @@
                                     <input type="number" id="admin-sensor-max" min="5" max="40" value="10" oninput="cobelSalvarConfigSensorLocal()" style="padding:6px; border-radius:6px; border:1px solid #cbd5e1; width:100%;">
                                 </div>
                             </div>
-                            <div id="admin-sensor-regra-preview" style="font-size:0.75rem; color:#475569; background:#f8fafc; border:1px dashed #cbd5e1; border-radius:6px; padding:6px 8px; margin-bottom:10px;">
+                            <div id="admin-sensor-regra-preview" style="font-size:0.75rem; color:#475569; background:#f8fafc; border:1px dashed #cbd5e1; border-radius:6px; padding:6px 8px; margin-bottom:4px;">
                                 0 na câmera = Sem fila • 1 na câmera = 1 pessoa • acima de 10 = 10+
+                            </div>
+                            <div style="font-size:0.72rem; color:#64748b; margin-bottom:10px;">
+                                🌐 <strong>Início</strong> e <strong>Limite máximo</strong> são globais (salvos no <code>config.json</code> ao clicar em Salvar). Câmera, IA, sensibilidade e início automático ficam individuais neste PC.
                             </div>
 
                             <div class="cobel-form-grupo" style="margin-bottom:10px;">
@@ -606,7 +623,7 @@
         </div>
     </div>
 
-    <script src="script.js?v=3.23"></script>
+    <script src="script.js?v=3.24"></script>
 </body>
 
 </html>

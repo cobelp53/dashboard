@@ -5366,3 +5366,48 @@ body.tema-natal .natal-neve-layer {
         height: 8px;
     }
 }
+
+/* =========================================================================
+   🔢 TECLADO NUMÉRICO VIRTUAL (POPUP DE SENHA ADMIN NO PC)
+   ========================================================================= */
+.cobel-teclado-numerico {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 8px;
+    margin: 12px 0 14px 0;
+}
+
+.cobel-tecla-num {
+    padding: 12px 0;
+    font-size: 1.1rem;
+    font-weight: 700;
+    border-radius: 8px;
+    border: 1px solid #cbd5e1;
+    background: #f8fafc;
+    color: #0f172a;
+    cursor: pointer;
+    transition: background-color 0.12s ease, transform 0.08s ease;
+    user-select: none;
+}
+
+.cobel-tecla-num:hover {
+    background: #e2e8f0;
+}
+
+.cobel-tecla-num:active {
+    transform: scale(0.95);
+    background: #cbd5e1;
+}
+
+.cobel-tecla-num.cobel-tecla-acao {
+    font-size: 0.9rem;
+    background: #f1f5f9;
+    color: #475569;
+}
+
+@media (max-width: 768px) {
+    /* No celular usa o teclado nativo do aparelho */
+    .cobel-teclado-numerico {
+        display: none !important;
+    }
+}

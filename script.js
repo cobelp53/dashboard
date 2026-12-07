@@ -99,11 +99,13 @@ let CONFIG_GLOBAL = {
         urlAppsScriptVoos: "https://script.google.com/macros/s/AKfycbx4ZA8JlLldYBH4LrSnMEvYhCyiG0Ui1VI51OgEwsm5EX5tTRNbGVQk0EBVhV-zye062w/exec"
     },
 
-    // 🍽️ Monitoramento local da Fila do Refeitório (contagem 0-10 e 10+, somente GET)
+    // 🍽️ Monitoramento local da Fila do Refeitório (contagem ajustável, somente GET)
     fila: {
         urlAppsScriptFila: "https://script.google.com/macros/s/AKfycbwyJ-nFmlA-it0NxffbCNDoYKhidkIxQxNV9Ne9HldtB4wxgx6HlkY4We3xmxiuvEr-vA/exec",
         frequenciaAtualizacaoMs: 30000,
-        validadeMaximaSegundos: 600
+        validadeMaximaSegundos: 600,
+        inicioContagem: 0,
+        limiteMaximo: 10
     }
 };
 
@@ -111,7 +113,9 @@ let CONFIG_GLOBAL = {
 const FILA_REFEITORIO_PADRAO = {
     urlAppsScriptFila: "https://script.google.com/macros/s/AKfycbwyJ-nFmlA-it0NxffbCNDoYKhidkIxQxNV9Ne9HldtB4wxgx6HlkY4We3xmxiuvEr-vA/exec",
     frequenciaAtualizacaoMs: 30000,
-    validadeMaximaSegundos: 600
+    validadeMaximaSegundos: 600,
+    inicioContagem: 0,
+    limiteMaximo: 10
 };
 
 // 🔹 DADOS DA ROTINA DIÁRIA (Exibida na coluna "Refeitório")
@@ -2013,6 +2017,12 @@ function cobelPopulaFormularios() {
     // 1. Configurações Gerais
     const chkTemaNatal = document.getElementById('cfg-temaNatal');
     if (chkTemaNatal) chkTemaNatal.checked = CONFIG_GLOBAL.temaNatal !== false;
+    const { inicio: filaInicio, maxLimite: filaMax } = cobelObterLimitesSensorLocal();
+    const inpSensorInicio = document.getElementById('admin-sensor-inicio');
+    const inpSensorMax = document.getElementById('admin-sensor-max');
+    if (inpSensorInicio) inpSensorInicio.value = String(filaInicio);
+    if (inpSensorMax) inpSensorMax.value = String(filaMax);
+    cobelAtualizarPreviewRegraSensor();
     document.getElementById('cfg-cabecalhoTitulo').value = CONFIG_GLOBAL.textos.cabecalhoTitulo || "";
     document.getElementById('cfg-cabecalhoSubtitulo').value = CONFIG_GLOBAL.textos.cabecalhoSubtitulo || "";
     document.getElementById('cfg-tituloProgramacao').value = CONFIG_GLOBAL.textos.tituloProgramacao || "";
@@ -2620,6 +2630,15 @@ async function cobelSalvarConfiguracaoCompleta() {
         CONFIG_GLOBAL.temaNatal = chkTemaNatal.checked;
         aplicarTemaNatal(CONFIG_GLOBAL.temaNatal);
     }
+    const inpSensorInicio = document.getElementById('admin-sensor-inicio');
+    const inpSensorMax = document.getElementById('admin-sensor-max');
+    if (!CONFIG_GLOBAL.fila) CONFIG_GLOBAL.fila = { ...FILA_REFEITORIO_PADRAO };
+    if (inpSensorInicio) {
+        CONFIG_GLOBAL.fila.inicioContagem = Math.max(0, Math.min(30, parseInt(inpSensorInicio.value, 10) || 0));
+    }
+    if (inpSensorMax) {
+        CONFIG_GLOBAL.fila.limiteMaximo = Math.max(5, Math.min(40, parseInt(inpSensorMax.value, 10) || 10));
+    }
     CONFIG_GLOBAL.textos.cabecalhoTitulo = document.getElementById('cfg-cabecalhoTitulo').value.trim();
     CONFIG_GLOBAL.textos.cabecalhoSubtitulo = document.getElementById('cfg-cabecalhoSubtitulo').value.trim();
     CONFIG_GLOBAL.textos.tituloProgramacao = document.getElementById('cfg-tituloProgramacao').value.trim();
@@ -3099,6 +3118,7 @@ async function verificarAtualizacaoConfig() {
             inicializarTextosInterface();
             aplicarTemaNatal(CONFIG_GLOBAL.temaNatal !== false);
             renderizarProgramacao();
+            atualizarStatusFilaRefeitorio();
 
             clearTimeout(timerCarrossel);
             indiceImagem = 0;
@@ -4874,8 +4894,9 @@ function renderizarBadgeFilaRefeitorio(dados) {
         return;
     }
 
-    const maxLimite = Math.max(5, Number(dados.maxLimite) || 10);
-    const acimaDoLimite = Boolean(dados.acimaDoLimite || dados.acimaDe10) || dados.count > maxLimite;
+    const limiteConfig = (CONFIG_GLOBAL && CONFIG_GLOBAL.fila && Number(CONFIG_GLOBAL.fila.limiteMaximo)) || 0;
+    const maxLimite = Math.max(5, limiteConfig || Number(dados.maxLimite) || 10);
+    const acimaDoLimite = dados.count > maxLimite || (Boolean(dados.acimaDoLimite || dados.acimaDe10) && !limiteConfig);
     const qtdExibida = acimaDoLimite ? (maxLimite + 1) : Math.max(0, Math.round(dados.count));
     const info = formatarTextoFilaDashboard(qtdExibida, maxLimite);
     const nivel = dados.nivel || info.nivel;
@@ -4973,8 +4994,9 @@ async function cobelGarantirBibliotecasIA() {
 }
 
 function cobelObterLimitesSensorLocal() {
-    const inicioRaw = parseInt(localStorage.getItem(COBEL_SENSOR_KEYS.inicio) || '0', 10);
-    const maxRaw = parseInt(localStorage.getItem(COBEL_SENSOR_KEYS.maxLimite) || '10', 10);
+    const cfgFila = (CONFIG_GLOBAL && CONFIG_GLOBAL.fila) || FILA_REFEITORIO_PADRAO;
+    const inicioRaw = parseInt(cfgFila.inicioContagem !== undefined ? cfgFila.inicioContagem : FILA_REFEITORIO_PADRAO.inicioContagem, 10);
+    const maxRaw = parseInt(cfgFila.limiteMaximo !== undefined ? cfgFila.limiteMaximo : FILA_REFEITORIO_PADRAO.limiteMaximo, 10);
     const inicio = isNaN(inicioRaw) ? 0 : Math.max(0, Math.min(30, inicioRaw));
     const maxLimite = isNaN(maxRaw) ? 10 : Math.max(Math.max(5, inicio + 1), Math.min(40, maxRaw));
     return { inicio, maxLimite };
@@ -5007,8 +5029,9 @@ function cobelSalvarConfigSensorLocal() {
     if (selModelo) localStorage.setItem(COBEL_SENSOR_KEYS.modelo, selModelo.value);
     if (rangeConf) localStorage.setItem(COBEL_SENSOR_KEYS.conf, rangeConf.value);
     if (selCam) localStorage.setItem(COBEL_SENSOR_KEYS.cameraId, selCam.value);
-    if (inpInicio) localStorage.setItem(COBEL_SENSOR_KEYS.inicio, String(Math.max(0, Math.min(30, parseInt(inpInicio.value, 10) || 0))));
-    if (inpMax) localStorage.setItem(COBEL_SENSOR_KEYS.maxLimite, String(Math.max(5, Math.min(40, parseInt(inpMax.value, 10) || 10))));
+    if (!CONFIG_GLOBAL.fila) CONFIG_GLOBAL.fila = { ...FILA_REFEITORIO_PADRAO };
+    if (inpInicio) CONFIG_GLOBAL.fila.inicioContagem = Math.max(0, Math.min(30, parseInt(inpInicio.value, 10) || 0));
+    if (inpMax) CONFIG_GLOBAL.fila.limiteMaximo = Math.max(5, Math.min(40, parseInt(inpMax.value, 10) || 10));
     cobelAtualizarPreviewRegraSensor();
 }
 
@@ -5381,4 +5404,18 @@ function aplicarTemaNatal(ativo) {
         construirDecoracaoNatal();
     }
     document.body.classList.toggle('tema-natal', ligar);
+}
+
+// Teclado numérico virtual do popup de senha (PC — digitação só com mouse)
+function cobelTeclaSenha(acao) {
+    const campo = document.getElementById('cobel-campo-senha');
+    if (!campo) return;
+    if (acao === 'limpar') {
+        campo.value = '';
+    } else if (acao === 'apagar') {
+        campo.value = campo.value.slice(0, -1);
+    } else {
+        campo.value += String(acao);
+    }
+    campo.focus();
 }
