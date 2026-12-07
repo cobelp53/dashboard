@@ -5413,8 +5413,17 @@ body.tema-natal .natal-neve-layer {
 }
 
 /* =========================================================================
-   🖼️ BANNERS SEM CORTE (PROPORÇÃO ORIGINAL + FUNDO AMBIENTE DESFOCADO)
+   🖼️ BANNERS SEM CORTE (BORDAS SUAVIZADAS + TRANSIÇÃO CROSSFADE SEM PISCAR)
    ========================================================================= */
+.carrossel > img,
+.carrossel > video,
+.carrossel > .slide-texto,
+.carrossel > .slide-imagem-wrap {
+    transform: scale(1.025);
+    transition: opacity 0.85s cubic-bezier(0.25, 0.8, 0.25, 1), transform 0.9s cubic-bezier(0.25, 0.8, 0.25, 1);
+    will-change: opacity, transform;
+}
+
 .carrossel > .slide-imagem-wrap {
     width: 100%;
     height: 100%;
@@ -5422,7 +5431,6 @@ body.tema-natal .natal-neve-layer {
     top: 0;
     left: 0;
     opacity: 0;
-    transition: opacity 0.8s ease-in-out;
     overflow: hidden;
     background: #0b1120;
     display: flex;
@@ -5431,9 +5439,20 @@ body.tema-natal .natal-neve-layer {
     z-index: 1;
 }
 
-.carrossel > .slide-imagem-wrap.ativa {
+/* Slide que está saindo permanece 100% visível por baixo enquanto o novo entra por cima (zero piscada!) */
+.carrossel > .saindo {
     opacity: 1 !important;
-    z-index: 2;
+    transform: scale(1) !important;
+    z-index: 2 !important;
+    transition: none !important;
+}
+
+.carrossel > .ativa,
+.carrossel > .slide-imagem-wrap.ativa,
+.carrossel > .slide-texto.ativa {
+    opacity: 1 !important;
+    transform: scale(1) !important;
+    z-index: 4 !important;
 }
 
 .slide-imagem-bg {
@@ -5443,20 +5462,30 @@ body.tema-natal .natal-neve-layer {
     height: 100%;
     object-fit: cover;
     object-position: center;
-    filter: blur(22px) brightness(0.55) saturate(1.18);
-    transform: scale(1.14);
+    filter: blur(26px) brightness(0.65) saturate(1.22);
+    transform: scale(1.16);
     pointer-events: none;
     z-index: 1;
 }
 
+/* Bordas suavemente esfumaçadas para fundir a imagem no fundo ambiente */
 .slide-imagem-frente {
     position: relative;
-    width: 100%;
-    height: 100%;
+    max-width: 100%;
+    max-height: 100%;
+    width: auto;
+    height: auto;
     object-fit: contain;
     object-position: center;
     z-index: 2;
-    filter: drop-shadow(0 6px 24px rgba(0, 0, 0, 0.45));
+    -webkit-mask-image:
+        linear-gradient(to right, transparent 0%, #000 3.5%, #000 96.5%, transparent 100%),
+        linear-gradient(to bottom, transparent 0%, #000 3.5%, #000 96.5%, transparent 100%);
+    -webkit-mask-composite: source-in;
+    mask-image:
+        linear-gradient(to right, transparent 0%, #000 3.5%, #000 96.5%, transparent 100%),
+        linear-gradient(to bottom, transparent 0%, #000 3.5%, #000 96.5%, transparent 100%);
+    mask-composite: intersect;
 }
 
 /* Vídeos também preservam proporção sem corte */
@@ -5473,7 +5502,15 @@ body.tema-natal .natal-neve-layer {
         width: 100% !important;
         height: 100% !important;
         opacity: 0;
-        transition: opacity 0.5s ease;
+    }
+
+    .carrossel > .slide-imagem-wrap.saindo {
+        position: absolute !important;
+        inset: 0 !important;
+        height: 100% !important;
+        opacity: 1 !important;
+        z-index: 3 !important;
+        transition: none !important;
     }
 
     .carrossel > .slide-imagem-wrap.ativa {

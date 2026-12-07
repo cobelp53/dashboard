@@ -810,6 +810,24 @@ window.addEventListener('resize', () => {
     }
 });
 
+function aplicarTransicaoSemPiscar(slides, slideAnterior, novoSlide) {
+    slides.forEach(s => {
+        if (s !== slideAnterior) s.classList.remove('saindo');
+    });
+    if (slideAnterior && slideAnterior !== novoSlide) {
+        slideAnterior.classList.add('saindo');
+        slideAnterior.classList.remove('ativa');
+        clearTimeout(slideAnterior._timerSaindo);
+        slideAnterior._timerSaindo = setTimeout(() => {
+            slideAnterior.classList.remove('saindo');
+        }, 950);
+    }
+    if (novoSlide) {
+        novoSlide.classList.remove('saindo');
+        novoSlide.classList.add('ativa');
+    }
+}
+
 function mudarSlide(direcao) {
     const slides = document.querySelectorAll('#carrossel-imagens > *');
     if (slides.length === 0) return;
@@ -821,13 +839,10 @@ function mudarSlide(direcao) {
 
     // Pausa e limpa o evento onended/onerror do vídeo ativo anterior
     const slideAnterior = slides[indiceImagem];
-    if (slideAnterior) {
-        if (slideAnterior.tagName === 'VIDEO') {
-            slideAnterior.pause();
-            slideAnterior.onended = null;
-            slideAnterior.onerror = null;
-        }
-        slideAnterior.classList.remove('ativa');
+    if (slideAnterior && slideAnterior.tagName === 'VIDEO') {
+        slideAnterior.pause();
+        slideAnterior.onended = null;
+        slideAnterior.onerror = null;
     }
 
     indiceImagem = (indiceImagem + direcao + slides.length) % slides.length;
@@ -839,7 +854,7 @@ function mudarSlide(direcao) {
 
     const novoSlide = slides[indiceImagem];
     if (novoSlide) {
-        novoSlide.classList.add('ativa');
+        aplicarTransicaoSemPiscar(slides, slideAnterior, novoSlide);
         ajustarAlturaCarrosselMobile(novoSlide);
 
         // Se o slide de imagem falhou antes, tenta recarregar automaticamente ao voltar a ele
@@ -1050,13 +1065,10 @@ function mudarSlide2(direcao) {
     if (indiceImagem2 >= slides.length || indiceImagem2 < 0) indiceImagem2 = 0;
 
     const slideAnterior = slides[indiceImagem2];
-    if (slideAnterior) {
-        if (slideAnterior.tagName === 'VIDEO') {
-            slideAnterior.pause();
-            slideAnterior.onended = null;
-            slideAnterior.onerror = null;
-        }
-        slideAnterior.classList.remove('ativa');
+    if (slideAnterior && slideAnterior.tagName === 'VIDEO') {
+        slideAnterior.pause();
+        slideAnterior.onended = null;
+        slideAnterior.onerror = null;
     }
 
     indiceImagem2 = (indiceImagem2 + direcao + slides.length) % slides.length;
@@ -1064,7 +1076,7 @@ function mudarSlide2(direcao) {
 
     const novoSlide = slides[indiceImagem2];
     if (novoSlide) {
-        novoSlide.classList.add('ativa');
+        aplicarTransicaoSemPiscar(slides, slideAnterior, novoSlide);
         const imgSlide2 = novoSlide.tagName === 'IMG' ? novoSlide : novoSlide.querySelector('.slide-imagem-frente');
         if (imgSlide2 && imgSlide2.dataset.falhou === 'true' && imgSlide2.dataset.urlOriginal) {
             imgSlide2.dataset.tentativas = '0';
