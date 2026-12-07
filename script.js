@@ -280,6 +280,7 @@ function ajustarFontesProgramacaoBordo() {
                 li.style.fontSize = '';
                 li.style.padding = '';
                 li.style.lineHeight = '';
+                li.style.flex = '';
             });
         });
         return;
@@ -304,7 +305,7 @@ function ajustarFontesProgramacaoBordo() {
     blocoDia.style.flex = `${propDia.toFixed(3)} 1 0%`;
     blocoSemana.style.flex = `${propSemana.toFixed(3)} 1 0%`;
 
-    // 2. Busca binária do maior font-size que cabe 100% sem cortar o último item em cada bloco
+    // 2. Busca binária do maior font-size que cabe 100% sem cortar e depois expande os itens para ocupar 100% da altura
     const ajustarBloco = (ul) => {
         const itens = Array.from(ul.querySelectorAll('li'));
         if (!itens.length) return;
@@ -312,32 +313,33 @@ function ajustarFontesProgramacaoBordo() {
         if (alturaDisponivel < 30) return;
 
         let minPx = 8.5;
-        let maxPx = Math.min(22, Math.max(14, window.innerWidth * 0.0115));
+        let maxPx = Math.min(34, Math.max(20, window.innerWidth * 0.02));
         let melhorPx = minPx;
 
-        const aplicarTamanho = (px) => {
-            const padV = Math.max(1.5, px * 0.2);
-            const padH = Math.max(4, px * 0.42);
-            const gapPx = Math.max(1.5, px * 0.22);
+        const aplicarTamanho = (px, expandir) => {
+            const padV = Math.max(1.5, px * 0.18);
+            const padH = Math.max(5, px * 0.42);
+            const gapPx = Math.max(2, Math.min(7, px * 0.24));
             ul.style.gap = `${gapPx.toFixed(1)}px`;
             itens.forEach(li => {
+                li.style.flex = expandir ? '1 1 auto' : '0 0 auto';
                 li.style.fontSize = `${px.toFixed(2)}px`;
                 li.style.padding = `${padV.toFixed(1)}px ${padH.toFixed(1)}px`;
-                li.style.lineHeight = px < 11 ? '1.12' : '1.2';
+                li.style.lineHeight = px < 11 ? '1.12' : '1.18';
             });
         };
 
-        for (let iter = 0; iter < 12; iter++) {
+        for (let iter = 0; iter < 13; iter++) {
             const meio = (minPx + maxPx) / 2;
-            aplicarTamanho(meio);
-            if (ul.scrollHeight <= alturaDisponivel + 1) {
+            aplicarTamanho(meio, false);
+            if (ul.scrollHeight <= alturaDisponivel) {
                 melhorPx = meio;
                 minPx = meio;
             } else {
                 maxPx = meio;
             }
         }
-        aplicarTamanho(melhorPx);
+        aplicarTamanho(melhorPx, true);
     };
 
     ajustarBloco(ulDia);

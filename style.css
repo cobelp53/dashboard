@@ -5535,12 +5535,12 @@ body.tema-natal .natal-neve-layer {
     .col-programacao .lista-programacao {
         overflow: hidden;
         min-height: 0;
-        justify-content: space-between;
+        flex: 1;
     }
 
     .col-programacao .lista-programacao li {
         min-height: 0;
-        flex-shrink: 0;
+        align-items: center;
     }
 
     .col-programacao .lista-programacao li .hora,
