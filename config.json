@@ -75,7 +75,9 @@
       "inicioContagem": 7,
       "limiteMaximo": 20
     },
-    "temaNatal": true
+    "temaNatal": true,
+    "temaEvento": "natal",
+    "intensidadeTema": "alta"
   },
   "programacaoDia": [
     {
