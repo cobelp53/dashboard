@@ -166,8 +166,7 @@
       "visivel": true,
       "diasSemana": [
         "Dom",
-        "Seg",
-        "Qua",
+        "Ter",
         "Sex"
       ],
       "horaInicio": "13:00",
@@ -232,7 +231,7 @@
       "legenda": "A Sala de Jogos está ficando cada dia melhor."
     },
     {
-      "tempo": 4000,
+      "tempo": 3000,
       "visivel": true,
       "url": "imagens/plataformadefrentedia.jpg",
       "legenda": "Plataforma P53 - Produção atual: 45.975 bbl/dia e 1012 mil m3 de gás/dia"
