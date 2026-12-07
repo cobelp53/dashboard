@@ -205,15 +205,15 @@
     {
       "tempo": 10000,
       "visivel": true,
-      "url": "imagens/karaoke.MP4",
-      "legenda": "E tem Karaokê às segundas feiras!!!",
       "diasSemana": [
         "Dom",
         "Seg",
         "Ter",
         "Qui",
         "Sex"
-      ]
+      ],
+      "url": "imagens/karaoke.MP4",
+      "legenda": "E tem Karaokê às segundas feiras!!!"
     }
   ],
   "destaques2": [
