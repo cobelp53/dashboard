@@ -4832,12 +4832,15 @@ window.addEventListener('load', () => {
 // =========================================================================
 // 🍽️ STATUS AO VIVO DA FILA DO REFEITÓRIO (SOMENTE GET — COMPATÍVEL COM DLP)
 // =========================================================================
-function formatarTextoFilaDashboard(qtd) {
-    if (qtd > 10) return { texto: 'Acima de 10 pessoas na fila', nivel: 'lotada' };
+function formatarTextoFilaDashboard(qtd, maxLimite = 10) {
+    const limite = Math.max(5, Number(maxLimite) || 10);
+    if (qtd > limite) return { texto: `Acima de ${limite} pessoas na fila`, nivel: 'lotada' };
     if (qtd <= 0) return { texto: 'Sem fila no momento', nivel: 'livre' };
     if (qtd === 1) return { texto: '1 pessoa na fila', nivel: 'livre' };
-    if (qtd <= 3) return { texto: `${qtd} pessoas na fila`, nivel: 'livre' };
-    if (qtd <= 7) return { texto: `${qtd} pessoas na fila`, nivel: 'moderada' };
+
+    const proporcao = qtd / limite;
+    if (proporcao <= 0.35) return { texto: `${qtd} pessoas na fila`, nivel: 'livre' };
+    if (proporcao <= 0.70) return { texto: `${qtd} pessoas na fila`, nivel: 'moderada' };
     return { texto: `${qtd} pessoas na fila`, nivel: 'alta' };
 }
 
@@ -4871,30 +4874,34 @@ function renderizarBadgeFilaRefeitorio(dados) {
         return;
     }
 
-    const acimaDe10 = Boolean(dados.acimaDe10) || dados.count > 10;
-    const qtdExibida = acimaDe10 ? 11 : Math.max(0, Math.round(dados.count));
-    const info = formatarTextoFilaDashboard(qtdExibida);
+    const maxLimite = Math.max(5, Number(dados.maxLimite) || 10);
+    const acimaDoLimite = Boolean(dados.acimaDoLimite || dados.acimaDe10) || dados.count > maxLimite;
+    const qtdExibida = acimaDoLimite ? (maxLimite + 1) : Math.max(0, Math.round(dados.count));
+    const info = formatarTextoFilaDashboard(qtdExibida, maxLimite);
     const nivel = dados.nivel || info.nivel;
 
     badge.className = `fila-refeitorio-badge nivel-${nivel}`;
     textoEl.textContent = '🍽️ Fila do Refeitório';
     if (qtdEl) {
-        qtdEl.textContent = acimaDe10 ? '10+' : String(qtdExibida);
+        qtdEl.textContent = acimaDoLimite ? `${maxLimite}+` : String(qtdExibida);
     }
     if (statusEl) {
-        statusEl.textContent = acimaDe10 ? 'Acima de 10 pessoas' : info.texto;
+        statusEl.textContent = acimaDoLimite ? `Acima de ${maxLimite} pessoas` : info.texto;
     }
     tempoEl.textContent = formatarTempoRelativoFila(idadeSegundos);
 
-    // Atualiza os 10 segmentos do bargraph horizontal (verde -> amarelo -> laranja -> vermelho)
+    // Atualiza os 10 segmentos do bargraph horizontal proporcionalmente ao limite máximo
     if (bargraphEl) {
         const segs = bargraphEl.querySelectorAll('.fila-bar-seg');
+        const segsAtivos = acimaDoLimite
+            ? 10
+            : (qtdExibida <= 0 ? 0 : Math.min(10, Math.max(1, Math.round((qtdExibida / maxLimite) * 10))));
         segs.forEach((seg, idx) => {
             seg.className = 'fila-bar-seg';
             const pos = idx + 1;
-            if (acimaDe10) {
+            if (acimaDoLimite) {
                 seg.classList.add('ativo-lotada');
-            } else if (pos <= qtdExibida) {
+            } else if (pos <= segsAtivos) {
                 seg.classList.add(`ativo-${pos}`);
             }
         });
@@ -4910,7 +4917,9 @@ const COBEL_SENSOR_KEYS = {
     autoPc: 'cobel_fila_sensor_auto_pc',
     modelo: 'cobel_fila_sensor_modelo',
     conf: 'cobel_fila_sensor_conf',
-    cameraId: 'cobel_fila_sensor_camera_id'
+    cameraId: 'cobel_fila_sensor_camera_id',
+    inicio: 'cobel_fila_sensor_inicio',
+    maxLimite: 'cobel_fila_sensor_max'
 };
 
 let cobelSensorEstado = {
@@ -4963,13 +4972,44 @@ async function cobelGarantirBibliotecasIA() {
     cobelSetDiagSensor('admin-diag-tfjs', typeof tf !== 'undefined' ? `OK (${tf.version.tfjs})` : 'Erro');
 }
 
+function cobelObterLimitesSensorLocal() {
+    const inicioRaw = parseInt(localStorage.getItem(COBEL_SENSOR_KEYS.inicio) || '0', 10);
+    const maxRaw = parseInt(localStorage.getItem(COBEL_SENSOR_KEYS.maxLimite) || '10', 10);
+    const inicio = isNaN(inicioRaw) ? 0 : Math.max(0, Math.min(30, inicioRaw));
+    const maxLimite = isNaN(maxRaw) ? 10 : Math.max(Math.max(5, inicio + 1), Math.min(40, maxRaw));
+    return { inicio, maxLimite };
+}
+
+function cobelCalcularContagemAjustada(qtdCamera) {
+    const { inicio, maxLimite } = cobelObterLimitesSensorLocal();
+    if (qtdCamera <= 0) {
+        return { total: 0, acimaDoLimite: false, inicio, maxLimite };
+    }
+    const total = inicio > 0 ? (inicio + (qtdCamera - 1)) : qtdCamera;
+    return { total, acimaDoLimite: total > maxLimite, inicio, maxLimite };
+}
+
+function cobelAtualizarPreviewRegraSensor() {
+    const prevEl = document.getElementById('admin-sensor-regra-preview');
+    if (!prevEl) return;
+    const { inicio, maxLimite } = cobelObterLimitesSensorLocal();
+    const primeiroValor = inicio > 0 ? inicio : 1;
+    const labelPrimeiro = primeiroValor === 1 ? '1 pessoa' : `${primeiroValor} pessoas`;
+    prevEl.textContent = `0 na câmera = Sem fila • 1 na câmera = ${labelPrimeiro} • acima de ${maxLimite} = ${maxLimite}+`;
+}
+
 function cobelSalvarConfigSensorLocal() {
     const selModelo = document.getElementById('admin-sensor-modelo');
     const rangeConf = document.getElementById('admin-sensor-conf');
     const selCam = document.getElementById('admin-sensor-camera');
+    const inpInicio = document.getElementById('admin-sensor-inicio');
+    const inpMax = document.getElementById('admin-sensor-max');
     if (selModelo) localStorage.setItem(COBEL_SENSOR_KEYS.modelo, selModelo.value);
     if (rangeConf) localStorage.setItem(COBEL_SENSOR_KEYS.conf, rangeConf.value);
     if (selCam) localStorage.setItem(COBEL_SENSOR_KEYS.cameraId, selCam.value);
+    if (inpInicio) localStorage.setItem(COBEL_SENSOR_KEYS.inicio, String(Math.max(0, Math.min(30, parseInt(inpInicio.value, 10) || 0))));
+    if (inpMax) localStorage.setItem(COBEL_SENSOR_KEYS.maxLimite, String(Math.max(5, Math.min(40, parseInt(inpMax.value, 10) || 10))));
+    cobelAtualizarPreviewRegraSensor();
 }
 
 function cobelToggleSensorAutoPC(ativado) {
@@ -5004,6 +5044,8 @@ function cobelInicializarUiSensorAdmin() {
     const selModelo = document.getElementById('admin-sensor-modelo');
     const rangeConf = document.getElementById('admin-sensor-conf');
     const confVal = document.getElementById('admin-sensor-conf-val');
+    const inpInicio = document.getElementById('admin-sensor-inicio');
+    const inpMax = document.getElementById('admin-sensor-max');
     const btnIni = document.getElementById('admin-sensor-btn-iniciar');
     const btnPar = document.getElementById('admin-sensor-btn-parar');
 
@@ -5012,6 +5054,10 @@ function cobelInicializarUiSensorAdmin() {
     const confSalva = localStorage.getItem(COBEL_SENSOR_KEYS.conf) || '40';
     if (rangeConf) rangeConf.value = confSalva;
     if (confVal) confVal.textContent = `${confSalva}%`;
+    const { inicio, maxLimite } = cobelObterLimitesSensorLocal();
+    if (inpInicio) inpInicio.value = String(inicio);
+    if (inpMax) inpMax.value = String(maxLimite);
+    cobelAtualizarPreviewRegraSensor();
     if (btnIni) btnIni.disabled = cobelSensorEstado.ativo;
     if (btnPar) btnPar.disabled = !cobelSensorEstado.ativo;
 
@@ -5066,13 +5112,15 @@ async function cobelExecutarDeteccaoSensorLocal() {
         if (cobelSensorEstado.historico.length > 5) cobelSensorEstado.historico.shift();
         cobelSensorEstado.ultimaSuavizada = cobelCalcularMedianaSensor(cobelSensorEstado.historico);
 
-        const acimaDe10 = cobelSensorEstado.ultimaSuavizada > 10;
-        const info = formatarTextoFilaDashboard(acimaDe10 ? 11 : cobelSensorEstado.ultimaSuavizada);
+        const ajustada = cobelCalcularContagemAjustada(cobelSensorEstado.ultimaSuavizada);
+        const info = formatarTextoFilaDashboard(ajustada.acimaDoLimite ? (ajustada.maxLimite + 1) : ajustada.total, ajustada.maxLimite);
 
         // Atualiza imediatamente o bargraph local e localStorage
         const payloadLocal = {
-            count: Math.min(cobelSensorEstado.ultimaSuavizada, 11),
-            acimaDe10: acimaDe10,
+            count: ajustada.acimaDoLimite ? (ajustada.maxLimite + 1) : ajustada.total,
+            maxLimite: ajustada.maxLimite,
+            acimaDoLimite: ajustada.acimaDoLimite,
+            acimaDe10: ajustada.acimaDoLimite,
             texto: info.texto,
             nivel: info.nivel,
             updatedAt: Date.now()
@@ -5089,9 +5137,9 @@ async function cobelExecutarDeteccaoSensorLocal() {
             const numEl = document.getElementById('admin-sensor-numero');
             const txtEl = document.getElementById('admin-sensor-texto');
             const subEl = document.getElementById('admin-sensor-sub');
-            if (numEl) numEl.textContent = acimaDe10 ? '10+' : String(cobelSensorEstado.ultimaSuavizada);
+            if (numEl) numEl.textContent = ajustada.acimaDoLimite ? `${ajustada.maxLimite}+` : String(ajustada.total);
             if (txtEl) txtEl.textContent = info.texto;
-            if (subEl) subEl.textContent = `Instantânea: ${pessoas.length} | Mediana (5): ${acimaDe10 ? '10+' : cobelSensorEstado.ultimaSuavizada}`;
+            if (subEl) subEl.textContent = `Câmera: ${pessoas.length} (mediana ${cobelSensorEstado.ultimaSuavizada}) • Estimativa: ${ajustada.acimaDoLimite ? ajustada.maxLimite + '+' : ajustada.total}`;
 
             if (canvasEl) {
                 const ctx = canvasEl.getContext('2d');
@@ -5122,16 +5170,17 @@ async function cobelEnviarContagemFilaGet(manual = false) {
     const urlBase = (CONFIG_GLOBAL && CONFIG_GLOBAL.fila && CONFIG_GLOBAL.fila.urlAppsScriptFila) || FILA_REFEITORIO_PADRAO.urlAppsScriptFila;
     if (!urlBase || !urlBase.startsWith('https://script.google.com/')) return;
 
-    const countEnvio = Math.min(cobelSensorEstado.ultimaSuavizada, 11);
+    const ajustada = cobelCalcularContagemAjustada(cobelSensorEstado.ultimaSuavizada);
+    const countEnvio = ajustada.acimaDoLimite ? (ajustada.maxLimite + 1) : ajustada.total;
     const sep = urlBase.includes('?') ? '&' : '?';
-    const urlFinal = `${urlBase}${sep}action=set&count=${encodeURIComponent(countEnvio)}&t=${Date.now()}`;
+    const urlFinal = `${urlBase}${sep}action=set&count=${encodeURIComponent(countEnvio)}&max=${encodeURIComponent(ajustada.maxLimite)}&t=${Date.now()}`;
 
     try {
         const resp = await fetch(urlFinal, { method: 'GET', cache: 'no-store' });
         if (!resp.ok) throw new Error(`HTTP ${resp.status}`);
         const hora = new Date().toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit', second: '2-digit' });
         cobelSetDiagSensor('admin-diag-sync', `OK (${hora})`);
-        if (manual) alert(`Envio GET realizado com sucesso! (Contagem enviada: ${countEnvio > 10 ? '10+' : countEnvio})`);
+        if (manual) alert(`Envio GET realizado com sucesso! (Contagem enviada: ${ajustada.acimaDoLimite ? ajustada.maxLimite + '+' : countEnvio}, limite: ${ajustada.maxLimite})`);
     } catch (err) {
         cobelSetDiagSensor('admin-diag-sync', 'Erro GET');
         if (manual) alert(`Erro no envio GET: ${err.message}`);

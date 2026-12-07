@@ -1,18 +1,16 @@
 /**
  * Google Apps Script — Fila do Refeitório COBEL P-53
  * 100% via requisições GET (compatível com restrição DLP corporativa).
+ * Suporta limite máximo dinâmico (&max=15, padrão 10) e contagem inicial (offset).
  *
- * Como publicar:
- * 1. Acesse https://script.google.com e crie um novo projeto.
- * 2. Cole este código em Code.gs e salve.
- * 3. Clique em "Implantar" -> "Nova implantação" -> tipo "App da Web".
- * 4. Executar como: "Eu" | Quem pode acessar: "Qualquer pessoa".
- * 5. Copie a URL /exec gerada e cole em:
- *    - sensor-fila.html (campo "URL do Google Apps Script (Fila)")
- *    - script.js (CONFIG_GLOBAL.fila.urlAppsScriptFila)
+ * Como atualizar sem mudar a URL:
+ * 1. Abra seu projeto em https://script.google.com e substitua Code.gs por este código.
+ * 2. Salve e clique em "Implantar" -> "Gerenciar implantações".
+ * 3. Clique no lápis (Editar) -> Versão: "Nova versão" -> "Implantar".
+ *    (A URL /exec permanece exatamente a mesma!)
  */
 
-const LIMITE_MAX_CONTAGEM = 10;
+const LIMITE_MAX_PADRAO = 10;
 const PROP_KEY = 'FILA_REFEITORIO_P53_ESTADO';
 
 function doGet(e) {
@@ -21,11 +19,15 @@ function doGet(e) {
   const props = PropertiesService.getScriptProperties();
 
   if (action === 'set') {
+    const maxParam = parseInt(params.max, 10);
+    const maxLimite = isNaN(maxParam) ? LIMITE_MAX_PADRAO : Math.max(5, Math.min(50, maxParam));
     const countNum = Math.max(0, Math.min(99, parseInt(params.count, 10) || 0));
-    const acimaDe10 = countNum > LIMITE_MAX_CONTAGEM;
+    const acimaDoLimite = countNum > maxLimite;
     const estado = {
-      count: acimaDe10 ? (LIMITE_MAX_CONTAGEM + 1) : countNum,
-      acimaDe10: acimaDe10,
+      count: acimaDoLimite ? (maxLimite + 1) : countNum,
+      maxLimite: maxLimite,
+      acimaDoLimite: acimaDoLimite,
+      acimaDe10: acimaDoLimite,
       updatedAt: Date.now()
     };
     props.setProperty(PROP_KEY, JSON.stringify(estado));
@@ -34,7 +36,7 @@ function doGet(e) {
 
   const salvo = props.getProperty(PROP_KEY);
   if (!salvo) {
-    return responderJson({ ok: true, online: false, count: null, updatedAt: null });
+    return responderJson({ ok: true, online: false, count: null, maxLimite: LIMITE_MAX_PADRAO, updatedAt: null });
   }
 
   try {
@@ -46,33 +48,37 @@ function doGet(e) {
 }
 
 function formatarResposta(estado) {
+  const maxLimite = Math.max(5, Number(estado.maxLimite) || LIMITE_MAX_PADRAO);
   const count = Number(estado.count) || 0;
-  const acimaDe10 = Boolean(estado.acimaDe10) || count > LIMITE_MAX_CONTAGEM;
+  const acimaDoLimite = Boolean(estado.acimaDoLimite || estado.acimaDe10) || count > maxLimite;
   const idadeSegundos = Math.max(0, Math.floor((Date.now() - (estado.updatedAt || 0)) / 1000));
 
   let texto = 'Sem fila no momento';
   let nivel = 'livre';
 
-  if (acimaDe10) {
-    texto = 'Acima de 10 pessoas na fila';
+  if (acimaDoLimite) {
+    texto = 'Acima de ' + maxLimite + ' pessoas na fila';
     nivel = 'lotada';
   } else if (count === 1) {
     texto = '1 pessoa na fila';
     nivel = 'livre';
-  } else if (count >= 2 && count <= 3) {
+  } else if (count > 1) {
     texto = count + ' pessoas na fila';
-    nivel = 'livre';
-  } else if (count >= 4 && count <= 7) {
-    texto = count + ' pessoas na fila';
-    nivel = 'moderada';
-  } else if (count >= 8) {
-    texto = count + ' pessoas na fila';
-    nivel = 'alta';
+    const proporcao = count / maxLimite;
+    if (proporcao <= 0.35) {
+      nivel = 'livre';
+    } else if (proporcao <= 0.70) {
+      nivel = 'moderada';
+    } else {
+      nivel = 'alta';
+    }
   }
 
   return {
     count: count,
-    acimaDe10: acimaDe10,
+    maxLimite: maxLimite,
+    acimaDoLimite: acimaDoLimite,
+    acimaDe10: acimaDoLimite,
     texto: texto,
     nivel: nivel,
     updatedAt: estado.updatedAt,
