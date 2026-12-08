@@ -3143,7 +3143,7 @@ async function cobelLimparPlanilhaVotos() {
 // 🔄 SISTEMA AUTO-ATUALIZADOR DE CÓDIGO E CONFIGURAÇÃO (SOMENTE GET)
 // =========================================================================
 
-const VERSAO_CODIGO_ATUAL = '3.6';
+const VERSAO_CODIGO_ATUAL = '3.30';
 let ultimaAssinaturaConfig = '';
 let verificadorAtualizacoesIniciado = false;
 
