@@ -5145,6 +5145,13 @@ section.col-votacao h2 {
     color: #334155;
 }
 
+@media (min-width: 769px) {
+    /* Oculta o contador/bargraph da fila do refeitório na versão desktop (TVs/monitores) */
+    .fila-refeitorio-badge {
+        display: none !important;
+    }
+}
+
 @media (max-width: 768px) {
     /* Mantém a logo Petrobras oculta no mobile, mas permite exibir o bargraph da fila no topo */
     .topo .lado-esquerdo {
