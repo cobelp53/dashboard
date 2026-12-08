@@ -5069,17 +5069,26 @@ function renderizarBadgeFilaRefeitorio(dados) {
 const COBEL_SENSOR_KEYS = {
     autoPc: 'cobel_fila_sensor_auto_pc',
     modelo: 'cobel_fila_sensor_modelo',
+    modeloMigradoV2: 'cobel_fila_sensor_modelo_v2_migrated',
     conf: 'cobel_fila_sensor_conf',
     cameraId: 'cobel_fila_sensor_camera_id',
     inicio: 'cobel_fila_sensor_inicio',
     maxLimite: 'cobel_fila_sensor_max'
 };
 
+const COBEL_MEDIAPIPE_FACE_CDN = 'https://cdn.jsdelivr.net/npm/@mediapipe/face_detection@0.4.1646425229';
+
 let cobelSensorEstado = {
     ativo: false,
     carregandoScripts: null,
+    carregandoFaceScript: null,
     modeloIA: null,
     modeloBase: null,
+    detectorRosto: null,
+    detectorRostoConf: null,
+    detectorRostoResolver: null,
+    modoAtual: 'face_full',
+    cropCanvas: null,
     stream: null,
     timerDeteccao: null,
     timerEnvio: null,
@@ -5088,6 +5097,15 @@ let cobelSensorEstado = {
     ultimaSuavizada: 0,
     ultimaInstantanea: 0
 };
+
+function cobelObterModeloSensorSalvo() {
+    if (!localStorage.getItem(COBEL_SENSOR_KEYS.modeloMigradoV2)) {
+        localStorage.setItem(COBEL_SENSOR_KEYS.modelo, 'face_full');
+        localStorage.setItem(COBEL_SENSOR_KEYS.conf, '35');
+        localStorage.setItem(COBEL_SENSOR_KEYS.modeloMigradoV2, 'true');
+    }
+    return localStorage.getItem(COBEL_SENSOR_KEYS.modelo) || 'face_full';
+}
 
 function cobelSetDiagSensor(id, texto) {
     const el = document.getElementById(id);
@@ -5111,18 +5129,218 @@ function cobelCarregarScriptDinamico(src) {
 
 async function cobelGarantirBibliotecasIA() {
     if (typeof tf !== 'undefined' && typeof cocoSsd !== 'undefined') {
-        cobelSetDiagSensor('admin-diag-tfjs', `OK (${tf.version.tfjs})`);
         return;
     }
     if (!cobelSensorEstado.carregandoScripts) {
-        cobelSetDiagSensor('admin-diag-tfjs', 'Baixando...');
+        cobelSetDiagSensor('admin-diag-tfjs', 'Baixando TF.js...');
         cobelSensorEstado.carregandoScripts = (async () => {
             await cobelCarregarScriptDinamico('https://cdn.jsdelivr.net/npm/@tensorflow/tfjs@4.20.0/dist/tf.min.js');
             await cobelCarregarScriptDinamico('https://cdn.jsdelivr.net/npm/@tensorflow-models/coco-ssd@2.2.3/dist/coco-ssd.min.js');
         })();
     }
     await cobelSensorEstado.carregandoScripts;
-    cobelSetDiagSensor('admin-diag-tfjs', typeof tf !== 'undefined' ? `OK (${tf.version.tfjs})` : 'Erro');
+}
+
+async function cobelGarantirBibliotecaRosto() {
+    if (typeof FaceDetection !== 'undefined') {
+        return;
+    }
+    if (!cobelSensorEstado.carregandoFaceScript) {
+        cobelSetDiagSensor('admin-diag-tfjs', 'Baixando MediaPipe...');
+        cobelSensorEstado.carregandoFaceScript = cobelCarregarScriptDinamico(`${COBEL_MEDIAPIPE_FACE_CDN}/face_detection.js`);
+    }
+    await cobelSensorEstado.carregandoFaceScript;
+}
+
+async function cobelGarantirDetectorRosto(limiar) {
+    await cobelGarantirBibliotecaRosto();
+    if (!cobelSensorEstado.detectorRosto) {
+        cobelSetDiagSensor('admin-diag-modelo', 'Carregando Rostos...');
+        const fd = new FaceDetection({
+            locateFile: (file) => `${COBEL_MEDIAPIPE_FACE_CDN}/${file}`
+        });
+        fd.onResults((results) => {
+            if (typeof cobelSensorEstado.detectorRostoResolver === 'function') {
+                const fn = cobelSensorEstado.detectorRostoResolver;
+                cobelSensorEstado.detectorRostoResolver = null;
+                fn(results);
+            }
+        });
+        cobelSensorEstado.detectorRosto = fd;
+        cobelSensorEstado.detectorRostoConf = null;
+    }
+    const confMediaPipe = Math.max(0.12, Math.min(0.85, Number(limiar) || 0.35));
+    if (cobelSensorEstado.detectorRostoConf !== confMediaPipe) {
+        cobelSensorEstado.detectorRosto.setOptions({
+            model: 'full',
+            minDetectionConfidence: confMediaPipe
+        });
+        cobelSensorEstado.detectorRostoConf = confMediaPipe;
+    }
+    return cobelSensorEstado.detectorRosto;
+}
+
+async function cobelGarantirModeloModoAtual(modo, limiar) {
+    cobelSensorEstado.modoAtual = modo;
+    if (modo === 'face_full') {
+        await cobelGarantirDetectorRosto(limiar);
+        cobelSetDiagSensor('admin-diag-tfjs', 'MediaPipe OK');
+        cobelSetDiagSensor('admin-diag-modelo', 'Rostos (Longo Alcance)');
+        return;
+    }
+    if (modo === 'face_hibrido') {
+        await cobelGarantirDetectorRosto(limiar);
+        await cobelGarantirBibliotecasIA();
+        if (!cobelSensorEstado.modeloIA || cobelSensorEstado.modeloBase !== 'lite_mobilenet_v2') {
+            cobelSetDiagSensor('admin-diag-modelo', 'Carregando Híbrido...');
+            cobelSensorEstado.modeloIA = await cocoSsd.load({ base: 'lite_mobilenet_v2' });
+            cobelSensorEstado.modeloBase = 'lite_mobilenet_v2';
+        }
+        cobelSetDiagSensor('admin-diag-tfjs', 'MediaPipe + TF.js');
+        cobelSetDiagSensor('admin-diag-modelo', 'Híbrido (Rostos+Corpo)');
+        return;
+    }
+    // Modos legados de corpo inteiro (COCO-SSD)
+    await cobelGarantirBibliotecasIA();
+    const base = (modo === 'mobilenet_v2') ? 'mobilenet_v2' : 'lite_mobilenet_v2';
+    if (!cobelSensorEstado.modeloIA || cobelSensorEstado.modeloBase !== base) {
+        cobelSetDiagSensor('admin-diag-modelo', 'Carregando...');
+        cobelSensorEstado.modeloIA = await cocoSsd.load({ base });
+        cobelSensorEstado.modeloBase = base;
+    }
+    cobelSetDiagSensor('admin-diag-tfjs', typeof tf !== 'undefined' ? `TF.js ${tf.version.tfjs}` : 'OK');
+    cobelSetDiagSensor('admin-diag-modelo', `Corpo (${base})`);
+}
+
+function cobelEnviarFrameMediaPipeRosto(imageEl) {
+    return new Promise((resolve) => {
+        if (!cobelSensorEstado.detectorRosto) {
+            resolve({ detections: [] });
+            return;
+        }
+        let finalizado = false;
+        const timeoutId = setTimeout(() => {
+            if (!finalizado) {
+                finalizado = true;
+                cobelSensorEstado.detectorRostoResolver = null;
+                resolve({ detections: [] });
+            }
+        }, 4000);
+
+        cobelSensorEstado.detectorRostoResolver = (res) => {
+            if (!finalizado) {
+                finalizado = true;
+                clearTimeout(timeoutId);
+                resolve(res || { detections: [] });
+            }
+        };
+
+        Promise.resolve(cobelSensorEstado.detectorRosto.send({ image: imageEl })).catch(() => {
+            if (!finalizado) {
+                finalizado = true;
+                clearTimeout(timeoutId);
+                cobelSensorEstado.detectorRostoResolver = null;
+                resolve({ detections: [] });
+            }
+        });
+    });
+}
+
+function cobelCalcularIoU(a, b) {
+    const x1 = Math.max(a[0], b[0]);
+    const y1 = Math.max(a[1], b[1]);
+    const x2 = Math.min(a[0] + a[2], b[0] + b[2]);
+    const y2 = Math.min(a[1] + a[3], b[1] + b[3]);
+    const interW = Math.max(0, x2 - x1);
+    const interH = Math.max(0, y2 - y1);
+    const inter = interW * interH;
+    if (inter <= 0) return 0;
+    const areaA = a[2] * a[3];
+    const areaB = b[2] * b[3];
+    return inter / Math.max(1, areaA + areaB - inter);
+}
+
+function cobelAplicarNmsCaixas(itens, iouLimite = 0.35) {
+    const ordenados = [...itens].sort((a, b) => (b.score || 0) - (a.score || 0));
+    const mantidos = [];
+    for (const item of ordenados) {
+        const [x, y, w, h] = item.bbox;
+        const cx = x + w / 2;
+        const cy = y + h / 2;
+        const duplicado = mantidos.some((m) => {
+            if (cobelCalcularIoU(item.bbox, m.bbox) >= iouLimite) return true;
+            const [mx, my, mw, mh] = m.bbox;
+            const mcx = mx + mw / 2;
+            const mcy = my + mh / 2;
+            const dist = Math.hypot(cx - mcx, cy - mcy);
+            const ref = Math.min((w + mw) / 2, (h + mh) / 2);
+            return dist < ref * 0.45;
+        });
+        if (!duplicado) mantidos.push(item);
+    }
+    return mantidos;
+}
+
+async function cobelDetectarRostosEmTiles(videoEl, limiar) {
+    const vw = videoEl.videoWidth || 640;
+    const vh = videoEl.videoHeight || 360;
+    if (!cobelSensorEstado.cropCanvas) {
+        cobelSensorEstado.cropCanvas = document.createElement('canvas');
+    }
+    const cropCanvas = cobelSensorEstado.cropCanvas;
+    const cropCtx = cropCanvas.getContext('2d', { willReadFrequently: false });
+
+    // Frame inteiro (rostos próximos) + grade 2x2 com sobreposição (dobra a resolução de rostos distantes na fila)
+    const tiles = [
+        { rx: 0, ry: 0, rw: 1, rh: 1 },
+        { rx: 0, ry: 0, rw: 0.58, rh: 0.58 },
+        { rx: 0.42, ry: 0, rw: 0.58, rh: 0.58 },
+        { rx: 0, ry: 0.42, rw: 0.58, rh: 0.58 },
+        { rx: 0.42, ry: 0.42, rw: 0.58, rh: 0.58 }
+    ];
+
+    const brutos = [];
+    for (const tile of tiles) {
+        const sx = Math.round(tile.rx * vw);
+        const sy = Math.round(tile.ry * vh);
+        const sw = Math.max(32, Math.round(tile.rw * vw));
+        const sh = Math.max(32, Math.round(tile.rh * vh));
+
+        const escala = sw > 640 ? (640 / sw) : 1;
+        cropCanvas.width = Math.max(32, Math.round(sw * escala));
+        cropCanvas.height = Math.max(32, Math.round(sh * escala));
+        cropCtx.drawImage(videoEl, sx, sy, sw, sh, 0, 0, cropCanvas.width, cropCanvas.height);
+
+        const res = await cobelEnviarFrameMediaPipeRosto(cropCanvas);
+        const dets = (res && Array.isArray(res.detections)) ? res.detections : [];
+        for (const det of dets) {
+            const score = Array.isArray(det.score)
+                ? Number(det.score[0])
+                : (typeof det.score === 'number' ? det.score : limiar);
+            if (isNaN(score) || score < limiar) continue;
+
+            const bb = det.boundingBox;
+            if (!bb || !bb.width || !bb.height) continue;
+            const bw = bb.width;
+            const bh = bb.height;
+            const bx = (typeof bb.xMin === 'number')
+                ? bb.xMin
+                : (typeof bb.xmin === 'number' ? bb.xmin : (bb.xCenter - bw / 2));
+            const by = (typeof bb.yMin === 'number')
+                ? bb.yMin
+                : (typeof bb.ymin === 'number' ? bb.ymin : (bb.yCenter - bh / 2));
+
+            const x = Math.max(0, sx + bx * sw);
+            const y = Math.max(0, sy + by * sh);
+            const w = bw * sw;
+            const h = bh * sh;
+            if (w < 8 || h < 8 || w > vw * 0.75 || h > vh * 0.75) continue;
+
+            brutos.push({ bbox: [x, y, w, h], score, tipo: 'rosto' });
+        }
+    }
+
+    return cobelAplicarNmsCaixas(brutos, 0.35);
 }
 
 function cobelObterLimitesSensorLocal() {
@@ -5152,7 +5370,7 @@ function cobelAtualizarPreviewRegraSensor() {
     prevEl.textContent = `0 na câmera = Sem fila • 1 na câmera = ${labelPrimeiro} • acima de ${maxLimite} = ${maxLimite}+`;
 }
 
-function cobelSalvarConfigSensorLocal() {
+async function cobelSalvarConfigSensorLocal(recarregarModelo = false) {
     const selModelo = document.getElementById('admin-sensor-modelo');
     const rangeConf = document.getElementById('admin-sensor-conf');
     const selCam = document.getElementById('admin-sensor-camera');
@@ -5165,6 +5383,17 @@ function cobelSalvarConfigSensorLocal() {
     if (inpInicio) CONFIG_GLOBAL.fila.inicioContagem = Math.max(0, Math.min(30, parseInt(inpInicio.value, 10) || 0));
     if (inpMax) CONFIG_GLOBAL.fila.limiteMaximo = Math.max(5, Math.min(40, parseInt(inpMax.value, 10) || 10));
     cobelAtualizarPreviewRegraSensor();
+
+    if (recarregarModelo && cobelSensorEstado.ativo && selModelo) {
+        cobelSensorEstado.historico = [];
+        const limiar = (Number(localStorage.getItem(COBEL_SENSOR_KEYS.conf) || 35)) / 100;
+        try {
+            await cobelGarantirModeloModoAtual(selModelo.value, limiar);
+        } catch (err) {
+            cobelSetDiagSensor('admin-diag-modelo', 'Erro');
+            console.warn('Erro ao trocar modelo do sensor:', err.message);
+        }
+    }
 }
 
 function cobelToggleSensorAutoPC(ativado) {
@@ -5205,8 +5434,9 @@ function cobelInicializarUiSensorAdmin() {
     const btnPar = document.getElementById('admin-sensor-btn-parar');
 
     if (chkAuto) chkAuto.checked = localStorage.getItem(COBEL_SENSOR_KEYS.autoPc) === 'true';
-    if (selModelo) selModelo.value = localStorage.getItem(COBEL_SENSOR_KEYS.modelo) || 'lite_mobilenet_v2';
-    const confSalva = localStorage.getItem(COBEL_SENSOR_KEYS.conf) || '40';
+    const modeloSalvo = cobelObterModeloSensorSalvo();
+    if (selModelo) selModelo.value = modeloSalvo;
+    const confSalva = localStorage.getItem(COBEL_SENSOR_KEYS.conf) || '35';
     if (rangeConf) rangeConf.value = confSalva;
     if (confVal) confVal.textContent = `${confSalva}%`;
     const { inicio, maxLimite } = cobelObterLimitesSensorLocal();
@@ -5252,18 +5482,55 @@ function cobelObterVideoSensorBg() {
 async function cobelExecutarDeteccaoSensorLocal() {
     const videoEl = cobelObterVideoSensorBg();
     const canvasEl = document.getElementById('admin-sensor-canvas');
-    if (!cobelSensorEstado.ativo || !cobelSensorEstado.modeloIA || !videoEl || cobelSensorEstado.detectando || videoEl.readyState < 2) {
+    if (!cobelSensorEstado.ativo || !videoEl || cobelSensorEstado.detectando || videoEl.readyState < 2) {
         return;
     }
 
     cobelSensorEstado.detectando = true;
     try {
-        const limiar = (Number(localStorage.getItem(COBEL_SENSOR_KEYS.conf) || 40)) / 100;
-        const preds = await cobelSensorEstado.modeloIA.detect(videoEl, 25, limiar);
-        const pessoas = preds.filter(p => p.class === 'person' && p.score >= limiar);
+        const modo = cobelObterModeloSensorSalvo();
+        const limiar = (Number(localStorage.getItem(COBEL_SENSOR_KEYS.conf) || 35)) / 100;
+        await cobelGarantirModeloModoAtual(modo, limiar);
 
-        cobelSensorEstado.ultimaInstantanea = pessoas.length;
-        cobelSensorEstado.historico.push(pessoas.length);
+        let detectados = [];
+        let qtdRostos = 0;
+        let qtdCorposExtras = 0;
+
+        if (modo === 'face_full') {
+            detectados = await cobelDetectarRostosEmTiles(videoEl, limiar);
+            qtdRostos = detectados.length;
+        } else if (modo === 'face_hibrido') {
+            const rostos = await cobelDetectarRostosEmTiles(videoEl, limiar);
+            qtdRostos = rostos.length;
+            const preds = cobelSensorEstado.modeloIA ? await cobelSensorEstado.modeloIA.detect(videoEl, 35, limiar) : [];
+            const corpos = preds
+                .filter(p => p.class === 'person' && p.score >= limiar)
+                .map(p => ({ bbox: p.bbox, score: p.score, tipo: 'corpo' }));
+
+            // Mantém apenas corpos que ainda não contêm um rosto detectado (pega quem está de costas/lado)
+            const corposSemRosto = corpos.filter((c) => {
+                const [px, py, pw, ph] = c.bbox;
+                const temRostoDentro = rostos.some((r) => {
+                    const [fx, fy, fw, fh] = r.bbox;
+                    const fcx = fx + fw / 2;
+                    const fcy = fy + fh / 2;
+                    return fcx >= (px - pw * 0.1) && fcx <= (px + pw * 1.1) &&
+                           fcy >= (py - ph * 0.15) && fcy <= (py + ph * 0.75);
+                });
+                return !temRostoDentro;
+            });
+            qtdCorposExtras = corposSemRosto.length;
+            detectados = [...rostos, ...corposSemRosto];
+        } else {
+            const preds = cobelSensorEstado.modeloIA ? await cobelSensorEstado.modeloIA.detect(videoEl, 35, limiar) : [];
+            detectados = preds
+                .filter(p => p.class === 'person' && p.score >= limiar)
+                .map(p => ({ bbox: p.bbox, score: p.score, tipo: 'corpo' }));
+            qtdCorposExtras = detectados.length;
+        }
+
+        cobelSensorEstado.ultimaInstantanea = detectados.length;
+        cobelSensorEstado.historico.push(detectados.length);
         if (cobelSensorEstado.historico.length > 5) cobelSensorEstado.historico.shift();
         cobelSensorEstado.ultimaSuavizada = cobelCalcularMedianaSensor(cobelSensorEstado.historico);
 
@@ -5294,23 +5561,34 @@ async function cobelExecutarDeteccaoSensorLocal() {
             const subEl = document.getElementById('admin-sensor-sub');
             if (numEl) numEl.textContent = ajustada.acimaDoLimite ? `${ajustada.maxLimite}+` : String(ajustada.total);
             if (txtEl) txtEl.textContent = info.texto;
-            if (subEl) subEl.textContent = `Câmera: ${pessoas.length} (mediana ${cobelSensorEstado.ultimaSuavizada}) • Estimativa: ${ajustada.acimaDoLimite ? ajustada.maxLimite + '+' : ajustada.total}`;
+            if (subEl) {
+                const detalheModo = modo === 'face_hibrido'
+                    ? `Rostos: ${qtdRostos} + Costas/Corpo: ${qtdCorposExtras}`
+                    : (modo === 'face_full' ? `Rostos: ${qtdRostos}` : `Corpos: ${qtdCorposExtras}`);
+                subEl.textContent = `${detalheModo} (mediana ${cobelSensorEstado.ultimaSuavizada}) • Estimativa: ${ajustada.acimaDoLimite ? ajustada.maxLimite + '+' : ajustada.total}`;
+            }
 
             if (canvasEl) {
+                if (videoEl.videoWidth && (canvasEl.width !== videoEl.videoWidth || canvasEl.height !== videoEl.videoHeight)) {
+                    canvasEl.width = videoEl.videoWidth;
+                    canvasEl.height = videoEl.videoHeight;
+                }
                 const ctx = canvasEl.getContext('2d');
                 ctx.clearRect(0, 0, canvasEl.width, canvasEl.height);
-                pessoas.forEach((p, idx) => {
+                detectados.forEach((p, idx) => {
                     const [x, y, w, h] = p.bbox;
-                    ctx.strokeStyle = '#22c55e';
-                    ctx.lineWidth = 3;
+                    const ehRosto = p.tipo === 'rosto';
+                    ctx.strokeStyle = ehRosto ? '#38bdf8' : '#22c55e';
+                    ctx.lineWidth = ehRosto ? 2.5 : 3;
                     ctx.strokeRect(x, y, w, h);
-                    const lbl = `#${idx + 1} (${Math.round(p.score * 100)}%)`;
-                    ctx.font = 'bold 14px Segoe UI, sans-serif';
+                    const prefixo = ehRosto ? 'R' : 'P';
+                    const lbl = `${prefixo}#${idx + 1} (${Math.round((p.score || 0) * 100)}%)`;
+                    ctx.font = 'bold 13px Segoe UI, sans-serif';
                     const tw = ctx.measureText(lbl).width;
-                    ctx.fillStyle = 'rgba(0, 104, 55, 0.85)';
-                    ctx.fillRect(x, Math.max(0, y - 22), tw + 10, 20);
+                    ctx.fillStyle = ehRosto ? 'rgba(2, 132, 199, 0.88)' : 'rgba(0, 104, 55, 0.85)';
+                    ctx.fillRect(x, Math.max(0, y - 20), tw + 10, 18);
                     ctx.fillStyle = '#fff';
-                    ctx.fillText(lbl, x + 5, Math.max(15, y - 7));
+                    ctx.fillText(lbl, x + 5, Math.max(13, y - 6));
                 });
             }
         }
@@ -5364,8 +5642,8 @@ async function cobelIniciarSensorFilaLocal(silencioso = false) {
         const deviceId = localStorage.getItem(COBEL_SENSOR_KEYS.cameraId) || '';
         const constraints = {
             video: deviceId
-                ? { deviceId: { exact: deviceId }, width: { ideal: 640 }, height: { ideal: 360 } }
-                : { width: { ideal: 640 }, height: { ideal: 360 } },
+                ? { deviceId: { exact: deviceId }, width: { ideal: 1280 }, height: { ideal: 720 } }
+                : { width: { ideal: 1280 }, height: { ideal: 720 } },
             audio: false
         };
         cobelSensorEstado.stream = await navigator.mediaDevices.getUserMedia(constraints);
@@ -5376,21 +5654,16 @@ async function cobelIniciarSensorFilaLocal(silencioso = false) {
             videoPreview.play().catch(() => {});
         }
         if (canvasEl) {
-            canvasEl.width = videoBg.videoWidth || 640;
-            canvasEl.height = videoBg.videoHeight || 360;
+            canvasEl.width = videoBg.videoWidth || 1280;
+            canvasEl.height = videoBg.videoHeight || 720;
         }
         if (placeholder) placeholder.style.display = 'none';
         cobelSetDiagSensor('admin-diag-camera', `OK (${videoBg.videoWidth}x${videoBg.videoHeight})`);
         cobelListarCamerasSensorAdmin();
 
-        await cobelGarantirBibliotecasIA();
-        const base = localStorage.getItem(COBEL_SENSOR_KEYS.modelo) || 'lite_mobilenet_v2';
-        if (!cobelSensorEstado.modeloIA || cobelSensorEstado.modeloBase !== base) {
-            cobelSetDiagSensor('admin-diag-modelo', 'Carregando...');
-            cobelSensorEstado.modeloIA = await cocoSsd.load({ base });
-            cobelSensorEstado.modeloBase = base;
-        }
-        cobelSetDiagSensor('admin-diag-modelo', `OK (${base})`);
+        const modo = cobelObterModeloSensorSalvo();
+        const limiar = (Number(localStorage.getItem(COBEL_SENSOR_KEYS.conf) || 35)) / 100;
+        await cobelGarantirModeloModoAtual(modo, limiar);
 
         cobelSensorEstado.ativo = true;
         if (btnPar) btnPar.disabled = false;

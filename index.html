@@ -555,22 +555,24 @@
 
                             <div class="cobel-form-grupo" style="margin-bottom:10px;">
                                 <label style="font-size:0.82rem;">Modelo de IA:</label>
-                                <select id="admin-sensor-modelo" onchange="cobelSalvarConfigSensorLocal()" style="padding:7px; border-radius:6px; border:1px solid #cbd5e1; width:100%;">
-                                    <option value="lite_mobilenet_v2">Rápido (lite_mobilenet_v2 — recomendado)</option>
-                                    <option value="mobilenet_v2">Mais Preciso (mobilenet_v2)</option>
+                                <select id="admin-sensor-modelo" onchange="cobelSalvarConfigSensorLocal(true)" style="padding:7px; border-radius:6px; border:1px solid #cbd5e1; width:100%;">
+                                    <option value="face_full">👤 Rostos — Longo Alcance + Zoom (recomendado p/ fila)</option>
+                                    <option value="face_hibrido">👥 Híbrido — Rostos + Corpo (quem está de costas)</option>
+                                    <option value="lite_mobilenet_v2">🧍 Corpo Inteiro — Rápido (COCO-SSD lite)</option>
+                                    <option value="mobilenet_v2">🧍 Corpo Inteiro — Preciso (COCO-SSD)</option>
                                 </select>
                             </div>
 
                             <div class="cobel-form-grupo" style="margin-bottom:10px;">
                                 <label style="font-size:0.82rem; display:flex; justify-content:space-between;">
                                     <span>Sensibilidade (confiança mínima):</span>
-                                    <strong id="admin-sensor-conf-val">40%</strong>
+                                    <strong id="admin-sensor-conf-val">35%</strong>
                                 </label>
-                                <input type="range" id="admin-sensor-conf" min="20" max="75" step="5" value="40" oninput="document.getElementById('admin-sensor-conf-val').textContent=this.value+'%'; cobelSalvarConfigSensorLocal();">
+                                <input type="range" id="admin-sensor-conf" min="15" max="80" step="5" value="35" oninput="document.getElementById('admin-sensor-conf-val').textContent=this.value+'%'; cobelSalvarConfigSensorLocal();">
                             </div>
 
                             <div class="cobel-sensor-diag">
-                                <div><span>TensorFlow.js:</span> <strong id="admin-diag-tfjs">Sob demanda</strong></div>
+                                <div><span>Motor IA:</span> <strong id="admin-diag-tfjs">Sob demanda</strong></div>
                                 <div><span>Modelo IA:</span> <strong id="admin-diag-modelo">Aguardando</strong></div>
                                 <div><span>Webcam:</span> <strong id="admin-diag-camera">Aguardando</strong></div>
                                 <div><span>Envio GET:</span> <strong id="admin-diag-sync">Pronto</strong></div>
@@ -640,7 +642,7 @@
         </div>
     </div>
 
-    <script src="script.js?v=3.29"></script>
+    <script src="script.js?v=3.30"></script>
 </body>
 
 </html>
