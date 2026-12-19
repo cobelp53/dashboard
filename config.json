@@ -229,8 +229,14 @@
     {
       "tempo": 6000,
       "visivel": true,
-      "url": "imagens/salajogos6.jpg",
-      "legenda": "A Sala de Jogos está ficando cada dia melhor."
+      "url": "imagens/IMG_0307.jpeg",
+      "legenda": "E finalmente a quadra ficou pronta!"
+    },
+    {
+      "tempo": 6000,
+      "visivel": true,
+      "url": "imagens/IMG_0306.jpeg",
+      "legenda": "Da uma olhada na inauguração!"
     },
     {
       "tempo": 3000,
@@ -245,7 +251,7 @@
       "texto": "<br>Confira as atualizações que estão transformando nossos espaços de convivência:<br><br>🎮 Nossa Sala de Jogos já está disponível! E temos fliperamas, ping-pong, mesa de carteado, Pebolim, dominó, xadrez, etc... <br><br>⚽ Reforma da Quadra: As obras na quadra estão a todo vapor! Estamos renovando a estrutura para garantir partidas com mais qualidade e segurança.<br><br>"
     },
     {
-      "visivel": false,
+      "visivel": true,
       "diasSemana": [
         "Dom",
         "Seg",
