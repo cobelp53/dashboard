@@ -209,8 +209,7 @@
       "visivel": true,
       "diasSemana": [
         "Dom",
-        "Seg",
-        "Sex"
+        "Seg"
       ],
       "url": "imagens/karaoke.MP4",
       "legenda": "E tem Karaokê às segundas feiras!!!"
@@ -222,6 +221,12 @@
         "Seg"
       ],
       "url": "imagens/hojetemkaraoke.PNG",
+      "legenda": ""
+    },
+    {
+      "tempo": 10000,
+      "visivel": true,
+      "url": "imagens/divulgacaocontagem.PNG",
       "legenda": ""
     }
   ],
