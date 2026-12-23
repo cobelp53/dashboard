@@ -3,7 +3,7 @@
   "url_oficial": "https://sitap.petrobras.com.br/S10797_SITAP_INFORMATIVOVOO/",
   "plataforma": "P-53",
   "codigo_plataforma": "85",
-  "ultima_atualizacao": "23/12/2026 17:33",
+  "ultima_atualizacao": "23/12/2026 19:10",
   "voos": [
     {
       "id": 1,
@@ -13,8 +13,8 @@
       "aeroporto": "SÃO TOMÉ",
       "rota": "SBFS → P-53 → P-38 → SBFS",
       "status": "Transferido",
-      "data_voo": "",
-      "previsao_decolagem": "--:--",
+      "data_voo": "24/12",
+      "previsao_decolagem": "06:35",
       "horario_real": "--:--",
       "previsao_retorno": "08:38",
       "observacao": "TRANSFERÊNCIA DEVIDO CONDIÇÕES METEOROLÓGICAS. HORÁRIO DO VOO A DEFINIR",
