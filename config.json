@@ -238,13 +238,13 @@
   "destaques2": [
     {
       "tempo": 6000,
-      "visivel": true,
+      "visivel": false,
       "url": "imagens/IMG_0307.jpeg",
       "legenda": "E finalmente a quadra ficou pronta!"
     },
     {
       "tempo": 6000,
-      "visivel": true,
+      "visivel": false,
       "url": "imagens/IMG_0306.jpeg",
       "legenda": "Da uma olhada na inauguração!"
     },
@@ -261,7 +261,7 @@
       "texto": "<br>Confira as atualizações que estão transformando nossos espaços de convivência:<br><br>🎮 Nossa Sala de Jogos já está disponível! E temos fliperamas, ping-pong, mesa de carteado, Pebolim, dominó, xadrez, etc... <br><br>⚽ Reforma da Quadra: As obras na quadra estão a todo vapor! Estamos renovando a estrutura para garantir partidas com mais qualidade e segurança.<br><br>"
     },
     {
-      "visivel": true,
+      "visivel": false,
       "diasSemana": [
         "Dom",
         "Seg",
@@ -274,6 +274,12 @@
       "tempo": 10000,
       "url": "imagens/divulgacaocontagem.PNG",
       "legenda": ""
+    },
+    {
+      "tempo": 10000,
+      "visivel": true,
+      "url": "imagens/seu_arquivo.jpg",
+      "legenda": "Legenda da nova mídia"
     }
   ]
 }
