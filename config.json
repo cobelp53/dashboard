@@ -177,7 +177,7 @@
     },
     {
       "tempo": 10000,
-      "visivel": true,
+      "visivel": false,
       "diasSemana": [
         "Qui"
       ],
@@ -228,6 +228,11 @@
       "visivel": false,
       "url": "imagens/divulgacaocontagem.PNG",
       "legenda": ""
+    },
+    {
+      "visivel": true,
+      "url": "imagens/Programacao_especial_P53.jpg",
+      "legenda": "Legenda da nova mídia"
     }
   ],
   "destaques2": [
