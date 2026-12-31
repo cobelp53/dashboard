@@ -128,7 +128,7 @@
     },
     {
       "dia": "Qui",
-      "evento": "🍾 Ceia de réveillon as 21h"
+      "evento": "🎬 Cinema as 20h"
     },
     {
       "dia": "Sex",
@@ -276,10 +276,9 @@
       "legenda": ""
     },
     {
-      "tempo": 10000,
       "visivel": true,
-      "url": "imagens/seu_arquivo.jpg",
-      "legenda": "Legenda da nova mídia"
+      "url": "imagens/MensagemMaria.PNG",
+      "legenda": ""
     }
   ]
 }
