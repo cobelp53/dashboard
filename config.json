@@ -225,7 +225,7 @@
     },
     {
       "tempo": 10000,
-      "visivel": true,
+      "visivel": false,
       "url": "imagens/divulgacaocontagem.PNG",
       "legenda": ""
     }
