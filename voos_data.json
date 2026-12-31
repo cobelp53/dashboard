@@ -3,7 +3,7 @@
   "url_oficial": "https://sitap.petrobras.com.br/S10797_SITAP_INFORMATIVOVOO/",
   "plataforma": "P-53",
   "codigo_plataforma": "85",
-  "ultima_atualizacao": "31/12/2026 06:16",
+  "ultima_atualizacao": "31/12/2026 08:24",
   "voos": [
     {
       "id": 1,
@@ -12,7 +12,7 @@
       "modelo": "H175",
       "aeroporto": "SÃO TOMÉ",
       "rota": "SBFS → P-53 → SBFS",
-      "status": "Previsto",
+      "status": "Check-In Aberto",
       "data_voo": "31/12",
       "previsao_decolagem": "09:10",
       "horario_real": "--:--",
