@@ -177,9 +177,9 @@
     },
     {
       "tempo": 10000,
-      "visivel": true,
+      "visivel": false,
       "diasSemana": [
-        "Sex"
+        "Qui"
       ],
       "url": "imagens/javotouhoje.GIF",
       "legenda": ""
@@ -232,9 +232,7 @@
     {
       "visivel": true,
       "url": "imagens/Programacao_especial_P53.PNG",
-      "legenda": "",
-      "dataFim": "2027-01-01 05:00",
-      "horaFim": "01:00"
+      "legenda": ""
     }
   ],
   "destaques2": [
@@ -278,8 +276,9 @@
       "legenda": ""
     },
     {
+      "tempo": 10000,
       "visivel": true,
-      "url": "imagens/MensagemMaria.PNG",
+      "url": "imagens/seu_arquivo.jpg",
       "legenda": ""
     }
   ]
