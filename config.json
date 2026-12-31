@@ -75,8 +75,8 @@
       "inicioContagem": 7,
       "limiteMaximo": 20
     },
-    "temaNatal": true,
-    "temaEvento": "natal",
+    "temaNatal": false,
+    "temaEvento": "reveillon",
     "intensidadeTema": "alta"
   },
   "programacaoDia": [
