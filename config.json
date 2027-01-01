@@ -203,7 +203,7 @@
       "legenda": ""
     },
     {
-      "visivel": true,
+      "visivel": false,
       "diasSemana": [
         "Dom",
         "Ter",
