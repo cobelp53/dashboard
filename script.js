@@ -2868,8 +2868,10 @@ function cobelPopulaFormularios() {
     // 1. Configurações Gerais
     const selTemaEvento = document.getElementById('cfg-temaEvento');
     const selIntensidadeTema = document.getElementById('cfg-intensidadeTema');
-    if (selTemaEvento) selTemaEvento.value = obterTemaEventoDashboardAtual();
+    if (selTemaEvento) selTemaEvento.value = obterTemaEventoPadraoDashboard();
     if (selIntensidadeTema) selIntensidadeTema.value = CONFIG_GLOBAL.intensidadeTema || 'media';
+    cobelAgendaTemasRender();
+    cobelAtualizarStatusTemaAtivoAdmin();
     const { inicio: filaInicio, maxLimite: filaMax } = cobelObterLimitesSensorLocal();
     const inpSensorInicio = document.getElementById('admin-sensor-inicio');
     const inpSensorMax = document.getElementById('admin-sensor-max');
@@ -2896,6 +2898,7 @@ function cobelPopulaFormularios() {
     if (elGalTit) elGalTit.value = CONFIG_GLOBAL.galeria?.titulo || "📸 MOMENTOS P-53";
     const elGalAlb = document.getElementById('cfg-galeriaAlbum');
     if (elGalAlb) elGalAlb.value = CONFIG_GLOBAL.galeria?.albumGoogleFotos || "";
+    cobelAlbunsGoogleRender();
     const elGalPas = document.getElementById('cfg-galeriaPasta');
     if (elGalPas) elGalPas.value = CONFIG_GLOBAL.galeria?.pastaLocal || "imagens/galeria";
     const elGalVel = document.getElementById('cfg-galeriaSegundosPorFoto');
@@ -3628,7 +3631,10 @@ async function cobelSalvarConfiguracaoCompleta() {
     if (selIntensidadeTema) {
         CONFIG_GLOBAL.intensidadeTema = selIntensidadeTema.value || 'media';
     }
-    aplicarTemaEventoDashboard(obterTemaEventoDashboardAtual(), CONFIG_GLOBAL.intensidadeTema || 'media');
+    CONFIG_GLOBAL.agendamentoTemas = cobelLerAgendaTemasHTML();
+    const temaResolvido = resolverTemaAtivoDashboard();
+    aplicarTemaEventoDashboard(temaResolvido.tema, temaResolvido.intensidade);
+    cobelAtualizarStatusTemaAtivoAdmin();
     const inpSensorInicio = document.getElementById('admin-sensor-inicio');
     const inpSensorMax = document.getElementById('admin-sensor-max');
     if (!CONFIG_GLOBAL.fila) CONFIG_GLOBAL.fila = { ...FILA_REFEITORIO_PADRAO };
@@ -3659,6 +3665,7 @@ async function cobelSalvarConfiguracaoCompleta() {
     if (elGalTit) CONFIG_GLOBAL.galeria.titulo = elGalTit.value.trim() || "📸 MOMENTOS P-53";
     const elGalAlb = document.getElementById('cfg-galeriaAlbum');
     if (elGalAlb) CONFIG_GLOBAL.galeria.albumGoogleFotos = elGalAlb.value.trim();
+    CONFIG_GLOBAL.galeria.albuns = cobelLerAlbunsGoogleHTML();
     const elGalPas = document.getElementById('cfg-galeriaPasta');
     if (elGalPas) CONFIG_GLOBAL.galeria.pastaLocal = elGalPas.value.trim() || "imagens/galeria";
     const elGalVel = document.getElementById('cfg-galeriaSegundosPorFoto');
@@ -4115,7 +4122,7 @@ async function verificarAtualizacaoConfig() {
             versaoMidiaCarrossel = Date.now();
 
             inicializarTextosInterface();
-            aplicarTemaEventoDashboard(obterTemaEventoDashboardAtual(), CONFIG_GLOBAL.intensidadeTema || 'media');
+            { const _tr = resolverTemaAtivoDashboard(); aplicarTemaEventoDashboard(_tr.tema, _tr.intensidade); }
             renderizarProgramacao();
             atualizarStatusFilaRefeitorio();
 
@@ -5794,7 +5801,7 @@ document.addEventListener('DOMContentLoaded', async () => {
     // 1. Renderiza IMEDIATAMENTE toda a interface, programação e carrosséis
     // (não bloqueia a tela esperando APIs externas como Google Apps Script ou ESPN)
     inicializarTextosInterface();
-    aplicarTemaEventoDashboard(obterTemaEventoDashboardAtual(), CONFIG_GLOBAL.intensidadeTema || 'media');
+    { const _tr = resolverTemaAtivoDashboard(); aplicarTemaEventoDashboard(_tr.tema, _tr.intensidade); }
     atualizarDataHora();
     setInterval(atualizarDataHora, CONFIG_GLOBAL.sistemas.frequenciaRelogioMs);
 
@@ -6641,18 +6648,204 @@ async function atualizarStatusFilaRefeitorio() {
 }
 
 // =========================================================================
-// 🎉 TEMAS FESTIVOS (NATAL, RÉVEILLON, CARNAVAL, PÁSCOA, JUNINA) + INTENSIDADE
+// 🎉 TEMAS FESTIVOS (NATAL, RÉVEILLON COM FOGOS, CARNAVAL, PÁSCOA, JUNINA)
+//    + AGENDAMENTO AUTOMÁTICO + VITRINE DE ÁLBUNS GOOGLE FOTOS
 // =========================================================================
-function obterTemaEventoDashboardAtual() {
+let fogosRafId = null;
+let fogosResizeHandler = null;
+let ultimoTemaAplicadoChave = '';
+let timerVerificacaoTema = null;
+
+function obterTemaEventoPadraoDashboard() {
     if (CONFIG_GLOBAL && typeof CONFIG_GLOBAL.temaEvento === 'string') {
         return CONFIG_GLOBAL.temaEvento;
     }
     return (CONFIG_GLOBAL && CONFIG_GLOBAL.temaNatal === false) ? 'nenhum' : 'natal';
 }
 
+function parsearDataHoraTemaLocal(str) {
+    if (!str || typeof str !== 'string') return null;
+    const limpa = str.trim().replace(' ', 'T');
+    const dt = new Date(limpa);
+    return isNaN(dt.getTime()) ? null : dt.getTime();
+}
+
+function resolverTemaAtivoDashboard(agoraMs = Date.now()) {
+    const agenda = Array.isArray(CONFIG_GLOBAL?.agendamentoTemas) ? CONFIG_GLOBAL.agendamentoTemas : [];
+    for (const item of agenda) {
+        if (!item || !item.tema) continue;
+        const ini = parsearDataHoraTemaLocal(item.inicio);
+        const fim = parsearDataHoraTemaLocal(item.fim);
+        if (ini !== null && agoraMs < ini) continue;
+        if (fim !== null && agoraMs > fim) continue;
+        if (ini !== null || fim !== null) {
+            return {
+                tema: String(item.tema).toLowerCase(),
+                intensidade: String(item.intensidade || CONFIG_GLOBAL?.intensidadeTema || 'media').toLowerCase(),
+                origem: 'agendado',
+                regra: item
+            };
+        }
+    }
+    return {
+        tema: obterTemaEventoPadraoDashboard().toLowerCase(),
+        intensidade: String(CONFIG_GLOBAL?.intensidadeTema || 'media').toLowerCase(),
+        origem: 'padrao',
+        regra: null
+    };
+}
+
+function obterTemaEventoDashboardAtual() {
+    return resolverTemaAtivoDashboard().tema;
+}
+
+function pararFogosReveillon() {
+    if (fogosRafId) {
+        cancelAnimationFrame(fogosRafId);
+        fogosRafId = null;
+    }
+    if (fogosResizeHandler) {
+        window.removeEventListener('resize', fogosResizeHandler);
+        fogosResizeHandler = null;
+    }
+}
+
+function iniciarFogosReveillon(container, nivel) {
+    pararFogosReveillon();
+    if (window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+        return;
+    }
+    const canvas = document.createElement('canvas');
+    canvas.className = 'tema-fogos-canvas';
+    container.appendChild(canvas);
+
+    const ctx = canvas.getContext('2d');
+    if (!ctx) return;
+
+    const ajustarTamanho = () => {
+        const dpr = Math.min(window.devicePixelRatio || 1, 2);
+        canvas.width = Math.floor(window.innerWidth * dpr);
+        canvas.height = Math.floor(window.innerHeight * dpr);
+        ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    };
+    ajustarTamanho();
+    fogosResizeHandler = ajustarTamanho;
+    window.addEventListener('resize', fogosResizeHandler);
+
+    const cfgNivel = {
+        baixa: { intervaloMs: 2600, particulasPorFogo: 26, alphaMax: 0.58, maxFoguetes: 2 },
+        media: { intervaloMs: 1550, particulasPorFogo: 38, alphaMax: 0.74, maxFoguetes: 3 },
+        alta:  { intervaloMs: 920,  particulasPorFogo: 52, alphaMax: 0.88, maxFoguetes: 5 }
+    }[nivel] || { intervaloMs: 1550, particulasPorFogo: 38, alphaMax: 0.74, maxFoguetes: 3 };
+
+    const coresFogos = ['#fde047', '#fbbf24', '#f59e0b', '#ffffff', '#38bdf8', '#f472b6', '#a78bfa', '#34d399'];
+    const foguetes = [];
+    const faiscas = [];
+    let ultimoDisparo = 0;
+
+    const lancarFoguete = () => {
+        if (foguetes.length >= cfgNivel.maxFoguetes) return;
+        const w = window.innerWidth;
+        const h = window.innerHeight;
+        foguetes.push({
+            x: w * (0.1 + Math.random() * 0.8),
+            y: h + 10,
+            vx: (Math.random() - 0.5) * 1.4,
+            vy: -(7.2 + Math.random() * 3.4),
+            alvoY: h * (0.12 + Math.random() * 0.42),
+            cor: coresFogos[Math.floor(Math.random() * coresFogos.length)]
+        });
+    };
+
+    const explodir = (x, y, corBase) => {
+        const corSec = coresFogos[Math.floor(Math.random() * coresFogos.length)];
+        const qtd = cfgNivel.particulasPorFogo;
+        for (let i = 0; i < qtd; i++) {
+            const ang = (Math.PI * 2 * i) / qtd + (Math.random() - 0.5) * 0.16;
+            const vel = 1.4 + Math.random() * 3.9;
+            faiscas.push({
+                x,
+                y,
+                vx: Math.cos(ang) * vel,
+                vy: Math.sin(ang) * vel,
+                vida: 1,
+                decaimento: 0.011 + Math.random() * 0.012,
+                tamanho: 1.5 + Math.random() * 2.1,
+                cor: i % 3 === 0 ? corSec : corBase
+            });
+        }
+    };
+
+    // Dispara 2 fogos iniciais para já ficar visível imediatamente
+    lancarFoguete();
+    setTimeout(() => { if (fogosRafId) lancarFoguete(); }, 450);
+
+    const animar = (ts) => {
+        if (!document.body.contains(canvas)) {
+            pararFogosReveillon();
+            return;
+        }
+        ctx.clearRect(0, 0, window.innerWidth, window.innerHeight);
+
+        if (ts - ultimoDisparo > cfgNivel.intervaloMs * (0.7 + Math.random() * 0.6)) {
+            lancarFoguete();
+            ultimoDisparo = ts;
+        }
+
+        for (let i = foguetes.length - 1; i >= 0; i--) {
+            const f = foguetes[i];
+            f.x += f.vx;
+            f.y += f.vy;
+            f.vy += 0.08;
+
+            ctx.save();
+            ctx.globalAlpha = cfgNivel.alphaMax * 0.85;
+            ctx.fillStyle = f.cor;
+            ctx.beginPath();
+            ctx.arc(f.x, f.y, 2.2, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.restore();
+
+            if (f.y <= f.alvoY || f.vy >= -0.6) {
+                explodir(f.x, f.y, f.cor);
+                foguetes.splice(i, 1);
+            }
+        }
+
+        for (let i = faiscas.length - 1; i >= 0; i--) {
+            const p = faiscas[i];
+            p.x += p.vx;
+            p.y += p.vy;
+            p.vx *= 0.982;
+            p.vy = p.vy * 0.982 + 0.045;
+            p.vida -= p.decaimento;
+
+            if (p.vida <= 0) {
+                faiscas.splice(i, 1);
+                continue;
+            }
+
+            ctx.save();
+            ctx.globalAlpha = Math.max(0, p.vida * cfgNivel.alphaMax);
+            ctx.fillStyle = p.cor;
+            ctx.shadowColor = p.cor;
+            ctx.shadowBlur = 7;
+            ctx.beginPath();
+            ctx.arc(p.x, p.y, p.tamanho, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.restore();
+        }
+
+        fogosRafId = requestAnimationFrame(animar);
+    };
+
+    fogosRafId = requestAnimationFrame(animar);
+}
+
 function aplicarTemaEventoDashboard(tema, intensidade) {
     const t = (tema || 'nenhum').toLowerCase();
     const nivel = (intensidade || (CONFIG_GLOBAL && CONFIG_GLOBAL.intensidadeTema) || 'media').toLowerCase();
+    ultimoTemaAplicadoChave = `${t}|${nivel}`;
 
     document.body.classList.toggle('tema-natal', t === 'natal');
     document.body.classList.toggle('tema-evento-ativo', t !== 'nenhum');
@@ -6663,14 +6856,15 @@ function aplicarTemaEventoDashboard(tema, intensidade) {
     const neve = document.getElementById('natal-neve-layer');
     if (!frame || !neve) return;
 
+    pararFogosReveillon();
     frame.innerHTML = '';
     neve.innerHTML = '';
     if (t === 'nenhum') return;
 
     const presetsIntensidade = {
-        baixa: { qtdParticulas: 10, opacidadeBase: 0.16, brilhoMult: 0.55, qtdH: 18, qtdV: 9, tamanhoExtra: -1 },
-        media: { qtdParticulas: 20, opacidadeBase: 0.28, brilhoMult: 1.0, qtdH: 28, qtdV: 14, tamanhoExtra: 0 },
-        alta: { qtdParticulas: 36, opacidadeBase: 0.46, brilhoMult: 1.45, qtdH: 36, qtdV: 18, tamanhoExtra: 2 }
+        baixa: { qtdParticulas: 12, opacidadeBase: 0.20, brilhoMult: 0.55, qtdH: 18, qtdV: 9, tamanhoExtra: -1 },
+        media: { qtdParticulas: 24, opacidadeBase: 0.34, brilhoMult: 1.0, qtdH: 28, qtdV: 14, tamanhoExtra: 0 },
+        alta: { qtdParticulas: 42, opacidadeBase: 0.52, brilhoMult: 1.45, qtdH: 36, qtdV: 18, tamanhoExtra: 2 }
     };
     const intCfg = presetsIntensidade[nivel] || presetsIntensidade.media;
 
@@ -6682,13 +6876,12 @@ function aplicarTemaEventoDashboard(tema, intensidade) {
         },
         reveillon: {
             luzes: ['#fde047', '#f59e0b', '#fef08a', '#ffffff'],
-            simbolos: ['✦', '★', '•'],
-            coresParticulas: ['#fde047', '#fef08a', '#fbbf24']
+            fogos: true
         },
         carnaval: {
-            luzes: ['#f43f5e', '#facc15', '#22c55e', '#38bdf8', '#a855f7'],
-            simbolos: ['●', '◆', '★'],
-            coresParticulas: ['#f43f5e', '#facc15', '#22c55e', '#38bdf8', '#c084fc']
+            luzes: ['#f43f5e', '#facc15', '#22c55e', '#38bdf8', '#a855f7', '#fb923c'],
+            carnavalEspecial: true,
+            coresParticulas: ['#f43f5e', '#facc15', '#22c55e', '#38bdf8', '#c084fc', '#fb923c']
         },
         pascoa: {
             luzes: ['#f9a8d4', '#fde68a', '#a7f3d0', '#bfdbfe'],
@@ -6742,6 +6935,76 @@ function aplicarTemaEventoDashboard(tema, intensidade) {
         frame.appendChild(criarFio('natal-fio-dir', intCfg.qtdV));
     }
 
+    if (cfg.fogos) {
+        iniciarFogosReveillon(neve, nivel);
+        return;
+    }
+
+    if (cfg.carnavalEspecial) {
+        // Confetes coloridos girando em 3D
+        const qtdConfetes = Math.round(intCfg.qtdParticulas * 0.72);
+        for (let i = 0; i < qtdConfetes; i++) {
+            const c = document.createElement('span');
+            c.className = `carnaval-confete${i % 3 === 0 ? ' redondo' : ''}`;
+            const cor = cfg.coresParticulas[i % cfg.coresParticulas.length];
+            const w = i % 3 === 0 ? (7 + (i % 4) * 2) : (8 + (i % 4) * 2);
+            const h = i % 3 === 0 ? w : (4 + (i % 3) * 2);
+            c.style.width = `${w}px`;
+            c.style.height = `${h}px`;
+            c.style.background = cor;
+            c.style.left = `${((i * (96 / qtdConfetes) + (i % 5) * 1.6 + 1) % 98).toFixed(1)}%`;
+            c.style.animationDuration = `${6.5 + (i % 6) * 1.4}s`;
+            c.style.animationDelay = `${-(i * 0.75).toFixed(2)}s`;
+            c.style.opacity = `${Math.min(0.88, intCfg.opacidadeBase + 0.18).toFixed(2)}`;
+            neve.appendChild(c);
+        }
+
+        // Serpentinas onduladas
+        const qtdSerp = Math.max(4, Math.round(intCfg.qtdParticulas * 0.2));
+        for (let i = 0; i < qtdSerp; i++) {
+            const s = document.createElement('span');
+            s.className = 'carnaval-serpentina';
+            const cor = cfg.coresParticulas[(i + 2) % cfg.coresParticulas.length];
+            s.style.background = `linear-gradient(180deg, ${cor}, #ffffffaa, ${cor})`;
+            s.style.left = `${((i * (92 / qtdSerp) + 4) % 96).toFixed(1)}%`;
+            s.style.animationDuration = `${8.5 + (i % 4) * 1.8}s`;
+            s.style.animationDelay = `${-(i * 1.4).toFixed(2)}s`;
+            s.style.opacity = `${Math.min(0.75, intCfg.opacidadeBase + 0.12).toFixed(2)}`;
+            neve.appendChild(s);
+        }
+
+        // Máscaras de carnaval e notas musicais flutuando
+        const simbolosCarnaval = ['🎭', '🎉', '🎭', '🎶', '✨'];
+        const qtdMascaras = nivel === 'baixa' ? 4 : (nivel === 'alta' ? 10 : 6);
+        for (let i = 0; i < qtdMascaras; i++) {
+            const m = document.createElement('span');
+            m.className = 'carnaval-mascara';
+            m.textContent = simbolosCarnaval[i % simbolosCarnaval.length];
+            m.style.left = `${((i * (90 / qtdMascaras) + 5) % 94).toFixed(1)}%`;
+            m.style.fontSize = `${18 + (i % 3) * 5 + Math.max(0, intCfg.tamanhoExtra)}px`;
+            m.style.animationDuration = `${11 + (i % 4) * 2.5}s`;
+            m.style.animationDelay = `${-(i * 1.9).toFixed(2)}s`;
+            m.style.opacity = `${Math.min(0.72, intCfg.opacidadeBase + 0.14).toFixed(2)}`;
+            neve.appendChild(m);
+        }
+
+        // Máscaras discretas decorando os cantos superiores
+        const cantoEsq = document.createElement('span');
+        cantoEsq.className = 'carnaval-mascara-canto';
+        cantoEsq.textContent = '🎭';
+        cantoEsq.style.top = '18px';
+        cantoEsq.style.left = '18px';
+        const cantoDir = document.createElement('span');
+        cantoDir.className = 'carnaval-mascara-canto';
+        cantoDir.textContent = '🎭';
+        cantoDir.style.top = '18px';
+        cantoDir.style.right = '18px';
+        cantoDir.style.animationDelay = '1.8s';
+        frame.appendChild(cantoEsq);
+        frame.appendChild(cantoDir);
+        return;
+    }
+
     for (let i = 0; i < intCfg.qtdParticulas; i++) {
         const floco = document.createElement('span');
         floco.className = 'natal-floco';
@@ -6755,6 +7018,200 @@ function aplicarTemaEventoDashboard(tema, intensidade) {
         neve.appendChild(floco);
     }
 }
+
+function verificarAgendamentoTemaDashboard() {
+    const adminAberto = document.getElementById('cobel-tela-admin')?.style.display === 'block';
+    if (adminAberto) return;
+    const resolvido = resolverTemaAtivoDashboard();
+    const chave = `${resolvido.tema}|${resolvido.intensidade}`;
+    if (chave !== ultimoTemaAplicadoChave) {
+        aplicarTemaEventoDashboard(resolvido.tema, resolvido.intensidade);
+    }
+}
+
+if (!timerVerificacaoTema) {
+    timerVerificacaoTema = setInterval(verificarAgendamentoTemaDashboard, 60000);
+}
+
+// --- Admin: Agendamento Automático de Temas ---
+function cobelAgendaTemasRender() {
+    const listaEl = document.getElementById('cfg-agenda-temas-lista');
+    if (!listaEl) return;
+    const agenda = Array.isArray(CONFIG_GLOBAL.agendamentoTemas) ? CONFIG_GLOBAL.agendamentoTemas : [];
+    if (agenda.length === 0) {
+        listaEl.innerHTML = `<div class="cobel-agenda-vazio">Nenhum tema agendado. Clique em "➕ Agendar Tema" para programar a entrada e saída automática (ex: Carnaval nas férias).</div>`;
+        return;
+    }
+    listaEl.innerHTML = agenda.map((item, idx) => {
+        const iniVal = (item.inicio || '').replace(' ', 'T');
+        const fimVal = (item.fim || '').replace(' ', 'T');
+        const t = item.tema || 'carnaval';
+        const intVal = item.intensidade || 'alta';
+        return `
+            <div class="cobel-agenda-row" data-agenda-idx="${idx}">
+                <select class="agenda-tema-select" title="Tema">
+                    <option value="natal" ${t === 'natal' ? 'selected' : ''}>🎄 Natal</option>
+                    <option value="reveillon" ${t === 'reveillon' ? 'selected' : ''}>🎆 Réveillon (Fogos)</option>
+                    <option value="carnaval" ${t === 'carnaval' ? 'selected' : ''}>🎭 Carnaval</option>
+                    <option value="pascoa" ${t === 'pascoa' ? 'selected' : ''}>🐰 Páscoa</option>
+                    <option value="junina" ${t === 'junina' ? 'selected' : ''}>🌽 Festa Junina</option>
+                    <option value="nenhum" ${t === 'nenhum' ? 'selected' : ''}>⚪ Nenhum</option>
+                </select>
+                <select class="agenda-intensidade-select" title="Intensidade">
+                    <option value="baixa" ${intVal === 'baixa' ? 'selected' : ''}>🌙 Baixa</option>
+                    <option value="media" ${intVal === 'media' ? 'selected' : ''}>✨ Média</option>
+                    <option value="alta" ${intVal === 'alta' ? 'selected' : ''}>🎉 Alta</option>
+                </select>
+                <input type="datetime-local" class="agenda-inicio-input" value="${iniVal}" title="Data e hora de entrada">
+                <input type="datetime-local" class="agenda-fim-input" value="${fimVal}" title="Data e hora de saída">
+                <button type="button" class="cobel-btn-excluir" onclick="cobelAgendaTemasRemover(${idx})" title="Remover agendamento">❌</button>
+            </div>
+        `;
+    }).join('');
+}
+
+function cobelLerAgendaTemasHTML() {
+    const rows = document.querySelectorAll('#cfg-agenda-temas-lista .cobel-agenda-row');
+    const lista = [];
+    rows.forEach(row => {
+        const tema = row.querySelector('.agenda-tema-select')?.value || 'carnaval';
+        const intensidade = row.querySelector('.agenda-intensidade-select')?.value || 'media';
+        const inicio = (row.querySelector('.agenda-inicio-input')?.value || '').replace('T', ' ').trim();
+        const fim = (row.querySelector('.agenda-fim-input')?.value || '').replace('T', ' ').trim();
+        if (inicio || fim) {
+            lista.push({ tema, intensidade, inicio, fim });
+        }
+    });
+    return lista;
+}
+
+function cobelAgendaTemasAdicionar() {
+    CONFIG_GLOBAL.agendamentoTemas = cobelLerAgendaTemasHTML();
+    CONFIG_GLOBAL.agendamentoTemas.push({ tema: 'carnaval', intensidade: 'alta', inicio: '', fim: '' });
+    cobelAgendaTemasRender();
+    cobelAtualizarStatusTemaAtivoAdmin();
+}
+
+function cobelAgendaTemasRemover(idx) {
+    CONFIG_GLOBAL.agendamentoTemas = cobelLerAgendaTemasHTML();
+    CONFIG_GLOBAL.agendamentoTemas.splice(idx, 1);
+    cobelAgendaTemasRender();
+    cobelAtualizarStatusTemaAtivoAdmin();
+}
+
+function cobelAtualizarStatusTemaAtivoAdmin() {
+    const el = document.getElementById('cfg-tema-ativo-agora');
+    if (!el) return;
+    const res = resolverTemaAtivoDashboard();
+    const nomes = { nenhum: 'Nenhum', natal: '🎄 Natal', reveillon: '🎆 Réveillon', carnaval: '🎭 Carnaval', pascoa: '🐰 Páscoa', junina: '🌽 Festa Junina' };
+    el.textContent = res.origem === 'agendado'
+        ? `✅ Ativo agora (por agendamento): ${nomes[res.tema] || res.tema} (${res.intensidade})`
+        : `ℹ️ Ativo agora (tema padrão): ${nomes[res.tema] || res.tema} (${res.intensidade})`;
+}
+
+// --- Admin & Vitrine: Álbuns Públicos do Google Fotos (COBEL) ---
+function cobelAlbunsGoogleRender() {
+    const listaEl = document.getElementById('cfg-albuns-google-lista');
+    if (!listaEl) return;
+    const albuns = Array.isArray(CONFIG_GLOBAL.galeria?.albuns) ? CONFIG_GLOBAL.galeria.albuns : [];
+    if (albuns.length === 0) {
+        listaEl.innerHTML = `<div class="cobel-agenda-vazio">Nenhum álbum extra cadastrado. Enquanto estiver vazio, o botão "Google Fotos" abre direto o álbum principal acima.</div>`;
+        return;
+    }
+    listaEl.innerHTML = albuns.map((alb, idx) => {
+        const nomeEsc = String(alb.nome || '').replace(/"/g, '&quot;');
+        const urlEsc = String(alb.url || '').replace(/"/g, '&quot;');
+        return `
+            <div class="cobel-album-admin-row">
+                <input type="text" class="album-google-nome-input" value="${nomeEsc}" placeholder="Ex: 🎆 Réveillon 2027">
+                <input type="text" class="album-google-url-input" value="${urlEsc}" placeholder="https://photos.app.goo.gl/...">
+                <button type="button" class="cobel-btn-excluir" onclick="cobelAlbunsGoogleRemover(${idx})" title="Remover álbum">❌</button>
+            </div>
+        `;
+    }).join('');
+}
+
+function cobelLerAlbunsGoogleHTML() {
+    const rows = document.querySelectorAll('#cfg-albuns-google-lista .cobel-album-admin-row');
+    const lista = [];
+    rows.forEach(row => {
+        const nome = (row.querySelector('.album-google-nome-input')?.value || '').trim();
+        const url = (row.querySelector('.album-google-url-input')?.value || '').trim();
+        if (nome || url) {
+            lista.push({ nome: nome || 'Álbum COBEL', url });
+        }
+    });
+    return lista;
+}
+
+function cobelAlbunsGoogleAdicionar() {
+    if (!CONFIG_GLOBAL.galeria) CONFIG_GLOBAL.galeria = {};
+    CONFIG_GLOBAL.galeria.albuns = cobelLerAlbunsGoogleHTML();
+    CONFIG_GLOBAL.galeria.albuns.push({ nome: '', url: '' });
+    cobelAlbunsGoogleRender();
+}
+
+function cobelAlbunsGoogleRemover(idx) {
+    if (!CONFIG_GLOBAL.galeria) CONFIG_GLOBAL.galeria = {};
+    CONFIG_GLOBAL.galeria.albuns = cobelLerAlbunsGoogleHTML();
+    CONFIG_GLOBAL.galeria.albuns.splice(idx, 1);
+    cobelAlbunsGoogleRender();
+}
+
+function cobelObterListaAlbunsVitrine() {
+    const lista = [];
+    const vistos = new Set();
+    const extras = Array.isArray(CONFIG_GLOBAL.galeria?.albuns) ? CONFIG_GLOBAL.galeria.albuns : [];
+    extras.forEach(a => {
+        const url = String(a?.url || '').trim();
+        if (url && /^https?:\/\//i.test(url) && !vistos.has(url)) {
+            vistos.add(url);
+            lista.push({ nome: String(a.nome || 'Álbum COBEL').trim(), url });
+        }
+    });
+    const principal = String(CONFIG_GLOBAL.galeria?.albumGoogleFotos || '').trim();
+    if (principal && /^https?:\/\//i.test(principal) && !vistos.has(principal)) {
+        lista.unshift({ nome: CONFIG_GLOBAL.galeria?.titulo || '📸 Momentos P-53 (Principal)', url: principal });
+    }
+    return lista;
+}
+
+function cobelAbrirVitrineAlbunsGoogle(event) {
+    const albuns = cobelObterListaAlbunsVitrine();
+    if (albuns.length <= 1) {
+        return true; // Deixa o link abrir direto no Google Fotos
+    }
+    if (event) event.preventDefault();
+    const modal = document.getElementById('cobel-modal-albuns');
+    const grid = document.getElementById('cobel-albuns-vitrine-grid');
+    if (!modal || !grid) return true;
+
+    grid.innerHTML = albuns.map(alb => {
+        const nomeEsc = String(alb.nome || 'Álbum COBEL').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+        const urlEsc = String(alb.url || '#').replace(/"/g, '&quot;');
+        return `
+            <a class="cobel-album-card" href="${urlEsc}" target="_blank" rel="noopener noreferrer" onclick="cobelFecharVitrineAlbunsGoogle()">
+                <span class="cobel-album-card-icone">📸</span>
+                <span class="cobel-album-card-titulo">${nomeEsc}</span>
+                <span class="cobel-album-card-acao">Abrir no Google Fotos ↗</span>
+            </a>
+        `;
+    }).join('');
+
+    modal.classList.add('aberto');
+    return false;
+}
+
+function cobelFecharVitrineAlbunsGoogle() {
+    const modal = document.getElementById('cobel-modal-albuns');
+    if (modal) modal.classList.remove('aberto');
+}
+
+document.addEventListener('keydown', (e) => {
+    if (e.key === 'Escape' && document.getElementById('cobel-modal-albuns')?.classList.contains('aberto')) {
+        cobelFecharVitrineAlbunsGoogle();
+    }
+});
 
 function aplicarTemaNatal(ativo) {
     aplicarTemaEventoDashboard(ativo ? 'natal' : 'nenhum', (CONFIG_GLOBAL && CONFIG_GLOBAL.intensidadeTema) || 'media');

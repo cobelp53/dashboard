@@ -7,7 +7,7 @@
     <title>P53 - Painel de Notícias & Comunicações</title>
     <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
     <script src="https://cdn.jsdelivr.net/npm/chartjs-plugin-datalabels@2.0.0"></script>
-    <link rel="stylesheet" href="style.css?v=3.26">
+    <link rel="stylesheet" href="style.css?v=3.27">
 </head>
 
 <body>
@@ -128,7 +128,7 @@
                     <span class="fotos-faixa-titulo" id="titulo-galeria-fotos">📸 MOMENTOS P-53</span>
                     <div class="fotos-faixa-acoes">
                         <span class="fotos-faixa-status" id="status-galeria-fotos">Carregando fotos...</span>
-                        <a id="btn-abrir-google-fotos-pc" href="https://photos.app.goo.gl/qCg7F1HDynM1cPFw6" target="_blank" rel="noopener noreferrer" class="btn-abrir-google-fotos-header" title="Abrir galeria completa no Google Fotos">📸 Google Fotos</a>
+                        <a id="btn-abrir-google-fotos-pc" href="https://photos.app.goo.gl/qCg7F1HDynM1cPFw6" target="_blank" rel="noopener noreferrer" class="btn-abrir-google-fotos-header" onclick="return cobelAbrirVitrineAlbunsGoogle(event)" title="Abrir álbuns de fotos da COBEL no Google Fotos">📸 Google Fotos</a>
                         <button type="button" class="btn-selecionar-pasta" onclick="document.getElementById('input-pasta-fotos').click()" title="Selecionar uma pasta local de fotos neste computador">📁 Pasta Local</button>
                         <input type="file" id="input-pasta-fotos" webkitdirectory directory multiple accept="image/*" onchange="carregarFotosDePastaLocal(this)" style="display:none;">
                     </div>
@@ -139,7 +139,7 @@
                     </div>
                 </div>
                 <div class="fotos-faixa-footer-mobile">
-                    <a id="btn-abrir-google-fotos" href="https://photos.app.goo.gl/qCg7F1HDynM1cPFw6" target="_blank" rel="noopener noreferrer" class="btn-abrir-galeria-mobile">📸 Abrir Galeria Completa no Google Fotos</a>
+                    <a id="btn-abrir-google-fotos" href="https://photos.app.goo.gl/qCg7F1HDynM1cPFw6" target="_blank" rel="noopener noreferrer" class="btn-abrir-galeria-mobile" onclick="return cobelAbrirVitrineAlbunsGoogle(event)">📸 Abrir Galeria Completa no Google Fotos</a>
                 </div>
             </section>
 
@@ -269,12 +269,12 @@
                     <div class="cobel-admin-card-acoes" style="margin-bottom: 16px; background: linear-gradient(135deg, rgba(220, 38, 38, 0.08), rgba(22, 163, 74, 0.08)); border: 1px solid rgba(220, 38, 38, 0.25);">
                         <div class="cobel-form-grid-2" style="margin-bottom: 6px;">
                             <div class="cobel-form-grupo" style="margin-bottom: 0;">
-                                <label for="cfg-temaEvento" style="font-weight:700; color:#0f172a;">🎉 Tema Festivo (prévia ao vivo):</label>
+                                <label for="cfg-temaEvento" style="font-weight:700; color:#0f172a;">🎉 Tema Festivo Padrão (prévia ao vivo):</label>
                                 <select id="cfg-temaEvento" onchange="aplicarTemaEventoDashboard(this.value, document.getElementById('cfg-intensidadeTema').value)" style="padding:8px; border-radius:8px; border:1px solid #cbd5e1;">
                                     <option value="nenhum">⚪ Nenhum (Padrão)</option>
                                     <option value="natal">🎄 Natal (pisca-pisca, chapéu COBEL e neve)</option>
-                                    <option value="reveillon">🎆 Réveillon (estrelas e brilho dourado)</option>
-                                    <option value="carnaval">🎭 Carnaval (confetes e luzes coloridas)</option>
+                                    <option value="reveillon">🎆 Réveillon (fogos de artifício e luzes douradas)</option>
+                                    <option value="carnaval">🎭 Carnaval (confetes, máscaras e luzes coloridas)</option>
                                     <option value="pascoa">🐰 Páscoa (tons pastel e brilhos suaves)</option>
                                     <option value="junina">🌽 Festa Junina (bandeirinhas no topo)</option>
                                 </select>
@@ -288,8 +288,16 @@
                                 </select>
                             </div>
                         </div>
-                        <span style="display:block; margin-top:4px; font-size:0.8rem; color:#475569;">
-                            Salve as alterações no GitHub para aplicar o tema e a intensidade em todas as TVs e celulares.
+                        <div class="cobel-agenda-temas-box">
+                            <div class="cobel-agenda-temas-topo">
+                                <span>📅 Programação Automática de Temas (Entrada e Saída — sincroniza com o Boas-Vindas)</span>
+                                <button type="button" class="cobel-btn-adicionar" style="padding:5px 10px; font-size:0.78rem;" onclick="cobelAgendaTemasAdicionar()">➕ Agendar Tema</button>
+                            </div>
+                            <div id="cfg-agenda-temas-lista" class="cobel-agenda-temas-lista"></div>
+                            <span id="cfg-tema-ativo-agora" style="display:block; margin-top:6px; font-size:0.78rem; color:#0f766e; font-weight:700;"></span>
+                        </div>
+                        <span style="display:block; margin-top:6px; font-size:0.8rem; color:#475569;">
+                            Quando houver uma programação ativa para a data/hora atual, ela entra automaticamente (no Painel e na página de Boas-Vindas) e volta ao Tema Padrão ao encerrar.
                         </span>
                     </div>
                     <div class="cobel-form-grupo">
@@ -357,9 +365,19 @@
                         <input type="text" id="cfg-galeriaTitulo" placeholder="Ex: 📸 MOMENTOS P-53">
                     </div>
                     <div class="cobel-form-grupo">
-                        <label>Link do Álbum Google Fotos (Faixa de Fotos Passando):</label>
+                        <label>Link do Álbum Principal do Google Fotos (Faixa de Fotos Passando):</label>
                         <input type="text" id="cfg-galeriaAlbum" placeholder="https://photos.app.goo.gl/...">
-                        <span style="color: #64748b; font-size: 0.8rem; display:block; margin-top: 4px;">Cole o link público de qualquer álbum do Google Fotos e clique em "Salvar Tudo no GitHub" para trocar as fotos automaticamente.</span>
+                        <span style="color: #64748b; font-size: 0.8rem; display:block; margin-top: 4px;">Usado para puxar as fotos da faixa passando e do seletor Multifotos.</span>
+                    </div>
+                    <div class="cobel-admin-card-acoes" style="margin-bottom: 14px; background: #f8fafc; border: 1px solid #cbd5e1;">
+                        <div class="cobel-agenda-temas-topo" style="margin-bottom: 6px;">
+                            <span>📚 Álbuns Públicos do Google Fotos (Vitrine COBEL — PC, Celular e Boas-Vindas)</span>
+                            <button type="button" class="cobel-btn-adicionar" style="padding:5px 10px; font-size:0.78rem;" onclick="cobelAlbunsGoogleAdicionar()">➕ Adicionar Álbum</button>
+                        </div>
+                        <div id="cfg-albuns-google-lista" class="cobel-agenda-temas-lista"></div>
+                        <span style="display:block; margin-top:6px; font-size:0.78rem; color:#475569;">
+                            Como o Google Fotos não permite link público de "pasta raiz", cadastre aqui todos os seus álbuns compartilhados. Ao clicar no botão "Google Fotos" (no Painel ou no Boas-Vindas), o usuário verá todos os álbuns organizados para escolher!
+                        </span>
                     </div>
                     <div class="cobel-form-grid-2">
                         <div class="cobel-form-grupo">
@@ -655,7 +673,23 @@
         </div>
     </div>
 
-    <script src="script.js?v=3.33"></script>
+    <!-- MODAL VITRINE DE ÁLBUNS DO GOOGLE FOTOS (COBEL P-53) -->
+    <div id="cobel-modal-albuns" class="cobel-galeria-modal-overlay" onclick="if(event.target === this) cobelFecharVitrineAlbunsGoogle()">
+        <div class="cobel-albuns-modal-caixa" role="dialog" aria-modal="true" aria-labelledby="cobel-albuns-modal-titulo">
+            <div class="cobel-galeria-modal-topo">
+                <div>
+                    <h3 id="cobel-albuns-modal-titulo">📸 Álbuns de Fotos — COBEL P-53</h3>
+                    <p class="cobel-galeria-modal-sub">Escolha um álbum abaixo para abrir as fotos completas no Google Fotos</p>
+                </div>
+                <button type="button" class="cobel-galeria-btn-fechar" onclick="cobelFecharVitrineAlbunsGoogle()" aria-label="Fechar álbuns">✕</button>
+            </div>
+            <div id="cobel-albuns-vitrine-grid" class="cobel-albuns-vitrine-grid">
+                <!-- JS preenche com os álbuns da COBEL -->
+            </div>
+        </div>
+    </div>
+
+    <script src="script.js?v=3.34"></script>
 </body>
 
 </html>
