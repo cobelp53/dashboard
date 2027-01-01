@@ -63,7 +63,25 @@
       "titulo": "📸 MOMENTOS P-53",
       "albumGoogleFotos": "https://photos.app.goo.gl/qCg7F1HDynM1cPFw6",
       "pastaLocal": "imagens/galeria",
-      "segundosPorFoto": 12
+      "segundosPorFoto": 12,
+      "albuns": [
+        {
+          "nome": "Momentos P53",
+          "url": "https://photos.app.goo.gl/qCg7F1HDynM1cPFw6"
+        },
+        {
+          "nome": "Natal 2027",
+          "url": "https://photos.app.goo.gl/eTyVHDVN6SG9iYu4A"
+        },
+        {
+          "nome": "Reveillon 2027",
+          "url": "https://photos.app.goo.gl/VRLkgi6D27zaMFZp7"
+        },
+        {
+          "nome": "Plataforma P53",
+          "url": "https://photos.app.goo.gl/if14zxtQ18mEPZjD9"
+        }
+      ]
     },
     "voos": {
       "urlAppsScriptVoos": "https://script.google.com/macros/s/AKfycbx4ZA8JlLldYBH4LrSnMEvYhCyiG0Ui1VI51OgEwsm5EX5tTRNbGVQk0EBVhV-zye062w/exec"
@@ -77,7 +95,27 @@
     },
     "temaNatal": false,
     "temaEvento": "reveillon",
-    "intensidadeTema": "alta"
+    "intensidadeTema": "alta",
+    "agendamentoTemas": [
+      {
+        "tema": "reveillon",
+        "intensidade": "alta",
+        "inicio": "2026-12-01 12:48",
+        "fim": "2027-01-15 12:48"
+      },
+      {
+        "tema": "carnaval",
+        "intensidade": "alta",
+        "inicio": "2027-01-15 12:48",
+        "fim": "2027-02-28 12:48"
+      },
+      {
+        "tema": "nenhum",
+        "intensidade": "alta",
+        "inicio": "2027-02-28 12:48",
+        "fim": ""
+      }
+    ]
   },
   "programacaoDia": [
     {
