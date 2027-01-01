@@ -7,7 +7,7 @@
     <title>P53 - Painel de Notícias & Comunicações</title>
     <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
     <script src="https://cdn.jsdelivr.net/npm/chartjs-plugin-datalabels@2.0.0"></script>
-    <link rel="stylesheet" href="style.css?v=3.25">
+    <link rel="stylesheet" href="style.css?v=3.26">
 </head>
 
 <body>
@@ -128,6 +128,7 @@
                     <span class="fotos-faixa-titulo" id="titulo-galeria-fotos">📸 MOMENTOS P-53</span>
                     <div class="fotos-faixa-acoes">
                         <span class="fotos-faixa-status" id="status-galeria-fotos">Carregando fotos...</span>
+                        <a id="btn-abrir-google-fotos-pc" href="https://photos.app.goo.gl/qCg7F1HDynM1cPFw6" target="_blank" rel="noopener noreferrer" class="btn-abrir-google-fotos-header" title="Abrir galeria completa no Google Fotos">📸 Google Fotos</a>
                         <button type="button" class="btn-selecionar-pasta" onclick="document.getElementById('input-pasta-fotos').click()" title="Selecionar uma pasta local de fotos neste computador">📁 Pasta Local</button>
                         <input type="file" id="input-pasta-fotos" webkitdirectory directory multiple accept="image/*" onchange="carregarFotosDePastaLocal(this)" style="display:none;">
                     </div>
@@ -144,7 +145,10 @@
 
             <section class="col-filmes-faixa" id="secao-filmes-faixa">
                 <div class="filmes-faixa-header">
-                    <span class="filmes-faixa-titulo">🎬 FILMES EM VOTAÇÃO</span>
+                    <div class="filmes-faixa-titulo-wrap">
+                        <span class="filmes-faixa-titulo">🎬 FILMES EM VOTAÇÃO</span>
+                        <a id="btn-votar-filmes-faixa" href="https://docs.google.com/forms/d/e/1FAIpQLScHi3wYt85jdh1P2hJXNlt2h2hB6KRbWYrl1PLE49xektVPpA/viewform" target="_blank" rel="noopener noreferrer" class="btn-votar-filmes-faixa" title="Abrir formulário de votação do Cine Pipoca">🗳️ Clique para Votar</a>
+                    </div>
                     <span class="filmes-faixa-status" id="status-filmes-votacao">Cine Pipoca</span>
                 </div>
                 <div class="filmes-faixa-viewport" id="filmes-faixa-viewport">
@@ -651,7 +655,7 @@
         </div>
     </div>
 
-    <script src="script.js?v=3.32"></script>
+    <script src="script.js?v=3.33"></script>
 </body>
 
 </html>

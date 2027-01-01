@@ -9,6 +9,7 @@ import json
 import os
 import re
 import urllib.request
+from concurrent.futures import ThreadPoolExecutor
 from datetime import datetime, timezone, timedelta
 
 CAMINHO_CONFIG = "config.json"
@@ -71,12 +72,42 @@ def listar_fotos_pasta(pasta_local):
     return fotos
 
 
+def detectar_videos_google(urls_w900):
+    """Verifica via HEAD quais URLs do Google Fotos possuem stream de vídeo (=dv)."""
+    videos = []
+
+    def checar(url):
+        base = url.split("=")[0]
+        if not base.startswith("https://lh3.googleusercontent.com/pw/"):
+            return None
+        try:
+            req = urllib.request.Request(
+                f"{base}=dv",
+                method="HEAD",
+                headers={"User-Agent": "Mozilla/5.0"},
+            )
+            with urllib.request.urlopen(req, timeout=8) as resp:
+                ct = (resp.headers.get("Content-Type") or "").lower()
+                if "video/" in ct:
+                    return base
+        except Exception:
+            return None
+        return None
+
+    with ThreadPoolExecutor(max_workers=8) as pool:
+        for res in pool.map(checar, urls_w900):
+            if res:
+                videos.append(res)
+    return list(dict.fromkeys(videos))
+
+
 def atualizar():
     album_url, pasta_local = carregar_config_galeria()
     agora_str = datetime.now(FUSO_BRT).strftime("%d/%m/%Y %H:%M")
 
     fotos_pasta = listar_fotos_pasta(pasta_local)
     fotos_google = buscar_fotos_google(album_url)
+    videos_google = detectar_videos_google(fotos_google) if fotos_google else []
 
     # Combina fotos da pasta local (se houver) + fotos do álbum Google Fotos
     todas = list(dict.fromkeys(fotos_pasta + fotos_google))
@@ -88,6 +119,8 @@ def atualizar():
                 antigo = json.load(f)
             if antigo and antigo.get("fotos"):
                 todas = antigo["fotos"]
+                if not videos_google and antigo.get("videos"):
+                    videos_google = antigo["videos"]
         except Exception:
             pass
 
@@ -97,11 +130,12 @@ def atualizar():
         "pasta_local": pasta_local,
         "total": len(todas),
         "fotos": todas,
+        "videos": videos_google,
     }
 
     with open(CAMINHO_SAIDA, "w", encoding="utf-8") as f:
         json.dump(resultado, f, ensure_ascii=False, indent=2)
-    print(f"{CAMINHO_SAIDA} salvo com {len(todas)} foto(s) ({agora_str}).")
+    print(f"{CAMINHO_SAIDA} salvo com {len(todas)} item(ns) ({len(videos_google)} vídeo(s)) ({agora_str}).")
 
 
 if __name__ == "__main__":

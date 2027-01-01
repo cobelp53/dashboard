@@ -629,9 +629,52 @@ function criarSlideImagemComFundoBlur(url, ativa) {
 }
 
 const MULTIFOTOS_EFEITOS_VALIDOS = ['kenburns', 'fade', 'slide', 'zoom'];
+let googleFotosVideosSet = new Set();
+
+function obterBaseGoogleFoto(url) {
+    const s = String(url || '').trim();
+    if (!/^https?:\/\/lh\d*\.googleusercontent\.com\/pw\//i.test(s)) return '';
+    return s.split('=')[0];
+}
+
+function registrarVideosGoogleFotos(listaVideos) {
+    if (!Array.isArray(listaVideos)) return;
+    let adicionouNovo = false;
+    listaVideos.forEach(u => {
+        const base = obterBaseGoogleFoto(u);
+        if (base && !googleFotosVideosSet.has(base)) {
+            googleFotosVideosSet.add(base);
+            adicionouNovo = true;
+        }
+    });
+    if (adicionouNovo) {
+        document.querySelectorAll('.slide-multifotos-wrap').forEach(el => {
+            if (el._multifotos && typeof el._multifotos.sincronizarVideos === 'function') {
+                el._multifotos.sincronizarVideos();
+            }
+        });
+    }
+}
 
 function ehVideoUrl(url) {
-    return /\.(mp4|webm|ogg|mov)(\?.*)?$/i.test(String(url || '').trim());
+    const s = String(url || '').trim();
+    if (/\.(mp4|webm|ogg|mov)(\?.*)?$/i.test(s)) return true;
+    if (/^https?:\/\/lh\d*\.googleusercontent\.com\/pw\/[^=]+=dv(\b|$)/i.test(s)) return true;
+    const base = obterBaseGoogleFoto(s);
+    return Boolean(base && googleFotosVideosSet.has(base));
+}
+
+function obterUrlReproducaoVideo(url) {
+    const base = obterBaseGoogleFoto(url);
+    if (base && (googleFotosVideosSet.has(base) || /=dv(\b|$)/i.test(String(url)))) {
+        return `${base}=dv`;
+    }
+    return montarUrlMidiaCarrossel(url);
+}
+
+function obterPosterVideoGoogle(url) {
+    const base = obterBaseGoogleFoto(url);
+    return base ? `${base}=w900` : '';
 }
 
 function pararTodosTimersMultifotos(container) {
@@ -728,9 +771,17 @@ function criarSlideMultifotos(item, ativa) {
             slotObj.bg.style.display = 'none';
             slotObj.img.style.display = 'none';
             slotObj.video.style.display = 'block';
-            if (slotObj.video.getAttribute('data-url-orig') !== url) {
-                slotObj.video.setAttribute('data-url-orig', url);
-                slotObj.video.src = urlResolvida;
+            const videoSrc = obterUrlReproducaoVideo(url);
+            const posterUrl = obterPosterVideoGoogle(url);
+            if (posterUrl) {
+                slotObj.video.poster = posterUrl;
+            } else {
+                slotObj.video.removeAttribute('poster');
+            }
+            if (slotObj.video.getAttribute('data-url-orig') !== videoSrc) {
+                slotObj.video.setAttribute('data-url-orig', videoSrc);
+                slotObj.video.src = videoSrc;
+                slotObj.video.load();
             }
             try { slotObj.video.currentTime = 0; } catch (e) {}
         } else {
@@ -835,7 +886,7 @@ function criarSlideMultifotos(item, ativa) {
     camadas[0].camada.classList.add('mf-ativa', efeitoInicial === 'kenburns' ? 'mf-efeito-kenburns-in' : `mf-efeito-${efeitoInicial}`);
     preCarregarProxima();
 
-    const avancarFoto = () => {
+    const irParaIndiceFoto = (novoIndice, dispararCicloSeVoltouInicio = false) => {
         if (!document.body.contains(wrap)) {
             destruir();
             return;
@@ -843,8 +894,8 @@ function criarSlideMultifotos(item, ativa) {
         clearTimeout(timer);
         timer = null;
 
-        const proximoIndice = (indiceAtual + 1) % fotos.length;
-        if (proximoIndice === 0 && onCicloCompletoCb) {
+        const destino = ((novoIndice % fotos.length) + fotos.length) % fotos.length;
+        if (dispararCicloSeVoltouInicio && destino === 0 && onCicloCompletoCb) {
             const cb = onCicloCompletoCb;
             onCicloCompletoCb = null;
             limparVideoSlot(camadas[slotAtivo]);
@@ -859,7 +910,7 @@ function criarSlideMultifotos(item, ativa) {
 
         const anteriorIdx = slotAtivo;
         const proximoSlot = 1 - slotAtivo;
-        indiceAtual = proximoIndice;
+        indiceAtual = destino;
         slotAtivo = proximoSlot;
 
         const camadaAnteriorObj = camadas[anteriorIdx];
@@ -894,6 +945,30 @@ function criarSlideMultifotos(item, ativa) {
         agendarProximo();
     };
 
+    const avancarFoto = () => {
+        irParaIndiceFoto(indiceAtual + 1, true);
+    };
+
+    const navegarManual = (direcao, permitirLoop = true) => {
+        if (fotos.length <= 1) return false;
+        const step = direcao >= 0 ? 1 : -1;
+        const destino = indiceAtual + step;
+        if (!permitirLoop && (destino < 0 || destino >= fotos.length)) {
+            return false;
+        }
+        if (!rodando) rodando = true;
+        irParaIndiceFoto(destino, false);
+        return true;
+    };
+
+    const sincronizarVideos = () => {
+        wrap._multifotos.temVideo = fotos.some(ehVideoUrl);
+        if (rodando && ehVideoUrl(fotos[indiceAtual]) && !camadas[slotAtivo].isVideo) {
+            carregarNaCamada(camadas[slotAtivo], fotos[indiceAtual]);
+            agendarProximo();
+        }
+    };
+
     const iniciar = () => {
         if (rodando) return;
         rodando = true;
@@ -925,6 +1000,8 @@ function criarSlideMultifotos(item, ativa) {
         iniciar,
         pausar,
         destruir,
+        navegarManual,
+        sincronizarVideos,
         setOnCicloCompleto,
         temVideo: fotos.some(ehVideoUrl)
     };
@@ -1284,6 +1361,16 @@ function mudarSlide(direcao) {
  * Realiza a mudança manual de slide ao clicar nas setas de navegação
  */
 function mudarSlideManual(direcao) {
+    const slides = document.querySelectorAll('#carrossel-imagens > *');
+    const slideAtual = slides[indiceImagem];
+    if (slideAtual && slideAtual._multifotos && typeof slideAtual._multifotos.navegarManual === 'function') {
+        const navegouInterno = slideAtual._multifotos.navegarManual(direcao, slides.length <= 1);
+        if (navegouInterno) {
+            clearTimeout(timerCarrossel);
+            iniciarCarrossel();
+            return;
+        }
+    }
     clearTimeout(timerCarrossel);
     mudarSlide(direcao);
     iniciarCarrossel();
@@ -1527,6 +1614,16 @@ function mudarSlide2(direcao) {
 }
 
 function mudarSlideManual2(direcao) {
+    const slides = document.querySelectorAll('#carrossel-imagens-2 > *');
+    const slideAtual = slides[indiceImagem2];
+    if (slideAtual && slideAtual._multifotos && typeof slideAtual._multifotos.navegarManual === 'function') {
+        const navegouInterno = slideAtual._multifotos.navegarManual(direcao, slides.length <= 1);
+        if (navegouInterno) {
+            clearTimeout(timerCarrossel2);
+            iniciarCarrossel2();
+            return;
+        }
+    }
     clearTimeout(timerCarrossel2);
     mudarSlide2(direcao);
     iniciarCarrossel2();
@@ -2128,19 +2225,25 @@ async function cobelCarregarGoogleFotosAdmin(forcar = false) {
             if (candidatos.length > 0) {
                 candidatos.sort((a, b) => parsearDataHoraAtualizacaoBR(b.ultima_atualizacao) - parsearDataHoraAtualizacaoBR(a.ultima_atualizacao));
                 urls = candidatos[0].fotos;
+                if (Array.isArray(candidatos[0].videos)) {
+                    registrarVideosGoogleFotos(candidatos[0].videos);
+                }
             }
         }
 
         cobelGoogleFotosCache = urls
             .filter(u => typeof u === 'string' && u.trim())
-            .map((u, idx) => ({
-                name: `Google Fotos #${String(idx + 1).padStart(2, '0')}`,
-                path: u.trim(),
-                localUrl: u.trim(),
-                rawUrl: u.trim(),
-                isVideo: false,
-                isGoogle: true
-            }));
+            .map((u, idx) => {
+                const isVidGoogle = ehVideoUrl(u);
+                return {
+                    name: `${isVidGoogle ? 'Google Vídeo' : 'Google Fotos'} #${String(idx + 1).padStart(2, '0')}`,
+                    path: u.trim(),
+                    localUrl: u.trim(),
+                    rawUrl: u.trim(),
+                    isVideo: isVidGoogle,
+                    isGoogle: true
+                };
+            });
         cobelGoogleFotosCarregado = true;
     } catch (err) {
         console.warn('Não foi possível carregar fotos do Google Fotos COBEL:', err);
@@ -2204,12 +2307,8 @@ function cobelAtualizarBotoesGaleriaUI() {
         btn.classList.toggle('active', btn.dataset.fonte === cobelGaleriaFonteAtiva);
     });
 
-    const esconderVideos = cobelGaleriaFonteAtiva === 'google';
-    if (btnVideo) btnVideo.style.display = esconderVideos ? 'none' : '';
-    if (btnTodos) btnTodos.style.display = esconderVideos ? 'none' : '';
-    if (esconderVideos) {
-        cobelGaleriaFiltroTipo = 'imagem';
-    }
+    if (btnVideo) btnVideo.style.display = '';
+    if (btnTodos) btnTodos.style.display = '';
     document.querySelectorAll('#cobel-modal-midias .cobel-galeria-filtro-btn[data-tipo]').forEach(btn => {
         btn.classList.toggle('active', btn.dataset.tipo === cobelGaleriaFiltroTipo);
     });
@@ -2341,10 +2440,10 @@ function cobelFiltrarTipoGaleria(tipo) {
 function cobelGerarThumbMidiaHTML(m) {
     const primary = m.localUrl || m.path;
     const fallback = (m.rawUrl || '').replace(/'/g, "\\'");
-    if (m.isVideo) {
+    if (m.isVideo && !m.isGoogle) {
         return `<video src="${primary}#t=0.8" muted playsinline preload="auto" onloadedmetadata="try{if(this.duration&&isFinite(this.duration))this.currentTime=Math.min(0.8,this.duration/3);}catch(e){}" onmouseenter="this.play().catch(()=>{})" onmouseleave="this.pause()" onerror="if(this.dataset.fb!='1'&&'${fallback}'){this.dataset.fb='1';this.src='${fallback}#t=0.8';}"></video><span class="cobel-galeria-tag">🎬 VÍDEO</span>`;
     }
-    const tag = m.isGoogle ? '📸 G.FOTOS' : '🖼️ IMG';
+    const tag = m.isGoogle ? (m.isVideo ? '🎬 G.VÍDEO' : '📸 G.FOTOS') : '🖼️ IMG';
     return `<img src="${primary}" alt="${m.name}" loading="lazy" referrerpolicy="no-referrer" onerror="if(this.dataset.fb!='1'&&'${fallback}'){this.dataset.fb='1';this.src='${fallback}';}"><span class="cobel-galeria-tag">${tag}</span>`;
 }
 
@@ -5366,6 +5465,10 @@ function renderizarFaixaFotos(listaUrls, origemTexto = '') {
     if (btnGoogleFotos && CONFIG_GLOBAL.galeria?.albumGoogleFotos) {
         btnGoogleFotos.href = CONFIG_GLOBAL.galeria.albumGoogleFotos;
     }
+    const btnGoogleFotosPc = document.getElementById('btn-abrir-google-fotos-pc');
+    if (btnGoogleFotosPc && CONFIG_GLOBAL.galeria?.albumGoogleFotos) {
+        btnGoogleFotosPc.href = CONFIG_GLOBAL.galeria.albumGoogleFotos;
+    }
 
     const btnVoltar = document.getElementById('btn-voltar-interacao');
     if (btnVoltar && CONFIG_GLOBAL.votacao?.urlBoasVindas) {
@@ -5472,9 +5575,12 @@ async function buscarFotosGaleria() {
         candidatos.sort((a, b) => parsearDataHoraAtualizacaoBR(b.ultima_atualizacao) - parsearDataHoraAtualizacaoBR(a.ultima_atualizacao));
         const escolhido = candidatos[0];
         fotosGaleriaLista = escolhido.fotos;
+        if (Array.isArray(escolhido.videos)) {
+            registrarVideosGoogleFotos(escolhido.videos);
+        }
         localStorage.setItem('cobel_fotos_galeria', JSON.stringify(escolhido));
         renderizarFaixaFotos(fotosGaleriaLista, escolhido.ultima_atualizacao ? `🔄 ${escolhido.ultima_atualizacao}` : 'Álbum COBEL');
-        console.log(`Galeria sincronizada via GET (${fotosGaleriaLista.length} fotos).`);
+        console.log(`Galeria sincronizada via GET (${fotosGaleriaLista.length} fotos, ${(escolhido.videos || []).length} vídeos).`);
         return;
     }
 
@@ -5485,6 +5591,9 @@ async function buscarFotosGaleria() {
             const parsed = JSON.parse(cached);
             if (parsed && Array.isArray(parsed.fotos) && parsed.fotos.length > 0) {
                 fotosGaleriaLista = parsed.fotos;
+                if (Array.isArray(parsed.videos)) {
+                    registrarVideosGoogleFotos(parsed.videos);
+                }
                 renderizarFaixaFotos(fotosGaleriaLista, 'Cache local');
                 return;
             }
@@ -5549,22 +5658,31 @@ function renderizarFaixaFilmes(listaFilmes) {
     const duracaoSeg = Math.max(28, Math.round(baseLoop.length * 6));
     track.style.setProperty('--filmes-duracao', `${duracaoSeg}s`);
 
+    const btnVotarFilmes = document.getElementById('btn-votar-filmes-faixa');
+    if (btnVotarFilmes && CONFIG_GLOBAL.votacao?.urlInteracaoForm) {
+        btnVotarFilmes.href = CONFIG_GLOBAL.votacao.urlInteracaoForm;
+    }
+
     track.innerHTML = duplicada.map(f => {
         const rankInfo = obterBadgeRankingFilme(f.nome);
         const badgeTexto = typeof rankInfo === 'object' ? rankInfo.texto : rankInfo;
         const isLider = typeof rankInfo === 'object' && rankInfo.isLider;
         const badgeHTML = badgeTexto ? `<span class="filme-poster-badge">${badgeTexto}</span>` : '';
+        const termoTrailer = `${f.titulo_original || f.nome}${f.ano ? ' ' + f.ano : ''} official trailer`;
+        const urlTrailer = f.trailer || `https://www.youtube.com/results?search_query=${encodeURIComponent(termoTrailer)}`;
+        const nomeEsc = String(f.nome || '').replace(/"/g, '&quot;');
         const imgHTML = f.poster
-            ? `<img src="${f.poster}" alt="${f.nome}" loading="lazy" referrerpolicy="no-referrer" onerror="this.style.display='none'; this.nextElementSibling.style.display='flex';">
+            ? `<img src="${f.poster}" alt="${nomeEsc}" loading="lazy" referrerpolicy="no-referrer" onerror="this.style.display='none'; this.nextElementSibling.style.display='flex';">
                <div class="filme-poster-fallback" style="display:none;"><span>🎬</span><span>${f.nome}</span></div>`
             : `<div class="filme-poster-fallback"><span>🎬</span><span>${f.nome}</span></div>`;
 
         return `
-            <div class="filme-poster-card${isLider ? ' filme-lider' : ''}" title="${f.nome}">
+            <a class="filme-poster-card${isLider ? ' filme-lider' : ''}" href="${urlTrailer}" target="_blank" rel="noopener noreferrer" title="▶ Clique para ver o trailer de ${nomeEsc} no YouTube">
                 ${badgeHTML}
                 ${imgHTML}
+                <span class="filme-poster-trailer-pill">▶ Trailer</span>
                 <div class="filme-poster-legenda">${f.nome}</div>
-            </div>
+            </a>
         `;
     }).join('');
 
