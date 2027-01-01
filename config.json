@@ -230,9 +230,24 @@
       "legenda": ""
     },
     {
+      "tipo": "multifotos",
       "visivel": true,
-      "url": "imagens/Programacao_especial_P53.PNG",
-      "legenda": ""
+      "fotos": [
+        "https://lh3.googleusercontent.com/pw/AP1GczPipylyGdlIYHQg9DykVThFCCUBbRJkIkwr2_ALOPS6NbP1l6xoQlILEVY6ILOY3isKcnbcjjTFAD6EesyAODRtkfMhtV3ZMkx_RJnsXor23MSaPCY=w900",
+        "https://lh3.googleusercontent.com/pw/AP1GczM6Q_OsYU3AYMV9X7PBZesWTMoiIPGt2uH_DhxED2qIPGQsbveli0UIpUYw3sWJ47KgNW-n8_dyrzPDzyPLLsboZoA02G4y2h3W7fQiuUmbCijUHJs=w900",
+        "https://lh3.googleusercontent.com/pw/AP1GczOQTtPsx3FCwdN9VXzO-uO5ROg61QN7P17qtZhiQylB4HBzvmNDzA_g5CE_GWfDSHoStT_q2eUy-KFhAdVwXS9Exp_ZVNadGK7ztNYD8mA23RkZ_SI=w900",
+        "https://lh3.googleusercontent.com/pw/AP1GczNVRMP_j18ljji3ak7UL84576wLbd24G6VQSWgoZgQAsIJ9snvMDqRcTDsHqU_GYeOR5VfAHrvue71ddzBfncevBo2Gx4b0ELv6-qwXXszLisgOctM=w900",
+        "https://lh3.googleusercontent.com/pw/AP1GczOOIhmFoHLNGnVTyLY0Ua_mTmC4xPzzkkqOKcDrJTWf4mfEYtElYVvyPoE56MBsv-3gkDis1f0wMYvbvkwue6aDCaXzWkYUQMXNu18K79v6IsxW3i0=w900",
+        "https://lh3.googleusercontent.com/pw/AP1GczPUAOXzCfoxbRUjczNs29E0u2_FAouee40vVTZbn4wA_g3ShBzUDBJUmTEL21kyj2lCRVVhqxJuj9AitBkOLCW_V6kTyCN6lVjArRf61fzMW985xY0=w900",
+        "https://lh3.googleusercontent.com/pw/AP1GczOnNtlwlScVNLDY8MfIpI3DLp-3Y11FBveDNknC_DVpgZFvE89uox_g7YTx2SJ7CEWAjd8l5rLDujX4Azyq_fyftKyoQHqV4CfyfapW3XRu0zy4OTU=w900",
+        "https://lh3.googleusercontent.com/pw/AP1GczNNr2Owrm4gRvl3EfWvpIQ9g54bY72Ij_2Z3lwsGVry1qNqsjOtSnZGjyai90bWNRFQC41cH8-oNASf3bTFsk8blwhDjeRFoM_b56dfgVRwTXF3Qxs=w900",
+        "https://lh3.googleusercontent.com/pw/AP1GczPZlbiZmugW3PIhcBzUa_5h9vdNk7Mh3avWmrHWuvNP4EcJTS23fzUZBeqSvPTKnzJh4lxgrL89leKYe1fHT76X_9IxF2M4AxbOfg39-lXG8L2Q0Cc=w900",
+        "https://lh3.googleusercontent.com/pw/AP1GczO7yUi4uDSSdwN5MqdIHaXhbpwRY2Aef5oSJ8FIsYx8Nwu7w-O_a41LmagCIUoFgxaOUjghkggiDrZgPgkCJiknNXjnn5v0CrZ-bKX7N4b1_j-Fqg8=w900",
+        "https://lh3.googleusercontent.com/pw/AP1GczM2U37bs4tzf2dhkWQVEa-5zM3blAjTTzOktrO29GvSr0-4PuWnFxSBJvn8HrMMfYm0KsLlHRbL6lOmZZVBXXSCjnXuG2lERzZ3fY6auSRl448ChCw=w900"
+      ],
+      "legenda": "Show da virada!!",
+      "intervaloFotoMs": 3500,
+      "efeitoTransicao": "kenburns"
     }
   ],
   "destaques2": [
