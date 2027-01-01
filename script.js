@@ -523,7 +523,11 @@ function verificarDestaquesAgendados() {
                 novosDestaques[i].tipo !== destaquesAtivos[i].tipo ||
                 novosDestaques[i].titulo !== destaquesAtivos[i].titulo ||
                 novosDestaques[i].texto !== destaquesAtivos[i].texto ||
+                novosDestaques[i].legenda !== destaquesAtivos[i].legenda ||
                 novosDestaques[i].tempo !== destaquesAtivos[i].tempo ||
+                novosDestaques[i].intervaloFotoMs !== destaquesAtivos[i].intervaloFotoMs ||
+                novosDestaques[i].efeitoTransicao !== destaquesAtivos[i].efeitoTransicao ||
+                JSON.stringify(novosDestaques[i].fotos) !== JSON.stringify(destaquesAtivos[i].fotos) ||
                 JSON.stringify(novosDestaques[i].diasSemana) !== JSON.stringify(destaquesAtivos[i].diasSemana) ||
                 novosDestaques[i].dataInicio !== destaquesAtivos[i].dataInicio ||
                 novosDestaques[i].dataFim !== destaquesAtivos[i].dataFim ||
@@ -624,9 +628,195 @@ function criarSlideImagemComFundoBlur(url, ativa) {
     return wrap;
 }
 
+const MULTIFOTOS_EFEITOS_VALIDOS = ['kenburns', 'fade', 'slide', 'zoom'];
+
+function pararTodosTimersMultifotos(container) {
+    if (!container) return;
+    container.querySelectorAll('.slide-multifotos-wrap').forEach(el => {
+        if (el._multifotos && typeof el._multifotos.destruir === 'function') {
+            el._multifotos.destruir();
+        }
+    });
+}
+
+function criarSlideMultifotos(item, ativa) {
+    const wrap = document.createElement('div');
+    wrap.className = `slide-imagem-wrap slide-multifotos-wrap ${ativa ? 'ativa' : ''}`;
+
+    const fotos = Array.isArray(item.fotos)
+        ? item.fotos.map(u => String(u || '').trim()).filter(Boolean)
+        : [];
+    const intervaloMs = Math.max(1500, parseInt(item.intervaloFotoMs, 10) || 4000);
+    const efeitoConfig = item.efeitoTransicao || 'kenburns';
+
+    if (fotos.length === 0) {
+        wrap.innerHTML = `<div class="multifotos-vazio">🎞️ Nenhuma foto selecionada neste card Multifotos</div>`;
+        return wrap;
+    }
+
+    const criarCamada = () => {
+        const camada = document.createElement('div');
+        camada.className = 'multifotos-camada';
+        const bg = document.createElement('img');
+        bg.className = 'slide-imagem-bg';
+        bg.alt = '';
+        bg.setAttribute('aria-hidden', 'true');
+        const img = document.createElement('img');
+        img.className = 'slide-imagem-frente';
+        img.alt = item.legenda || 'Foto do banner Multifotos';
+        camada.appendChild(bg);
+        camada.appendChild(img);
+        return { camada, bg, img };
+    };
+
+    const camadas = [criarCamada(), criarCamada()];
+    wrap.appendChild(camadas[0].camada);
+    wrap.appendChild(camadas[1].camada);
+
+    let contadorEl = null;
+    let barraFillEl = null;
+    if (fotos.length > 1) {
+        contadorEl = document.createElement('span');
+        contadorEl.className = 'multifotos-contador';
+        contadorEl.textContent = `1 / ${fotos.length}`;
+        wrap.appendChild(contadorEl);
+
+        const barra = document.createElement('div');
+        barra.className = 'multifotos-barra-progresso';
+        barraFillEl = document.createElement('div');
+        barraFillEl.className = 'multifotos-barra-fill';
+        barra.appendChild(barraFillEl);
+        wrap.appendChild(barra);
+    }
+
+    let indiceAtual = 0;
+    let slotAtivo = 0;
+    let timer = null;
+    let timerLimparSaindo = null;
+    let rodando = false;
+    let alternadorKb = false;
+
+    const carregarNaCamada = (slotObj, url) => {
+        const urlResolvida = montarUrlMidiaCarrossel(url);
+        slotObj.bg.src = urlResolvida;
+        configurarRecuperacaoImagem(slotObj.img, url);
+        slotObj.img.src = urlResolvida;
+        const onloadOriginal = slotObj.img.onload;
+        slotObj.img.onload = (ev) => {
+            if (slotObj.bg.src !== slotObj.img.src) slotObj.bg.src = slotObj.img.src;
+            if (onloadOriginal) onloadOriginal(ev);
+        };
+    };
+
+    const preCarregarProxima = () => {
+        if (fotos.length <= 1) return;
+        const proxUrl = fotos[(indiceAtual + 1) % fotos.length];
+        const pre = new Image();
+        pre.src = montarUrlMidiaCarrossel(proxUrl);
+    };
+
+    const reiniciarBarraProgresso = () => {
+        if (!barraFillEl) return;
+        barraFillEl.style.animation = 'none';
+        void barraFillEl.offsetWidth;
+        barraFillEl.style.animation = `mfProgresso ${intervaloMs}ms linear forwards`;
+    };
+
+    const escolherEfeito = () => {
+        if (efeitoConfig === 'aleatorio') {
+            return MULTIFOTOS_EFEITOS_VALIDOS[Math.floor(Math.random() * MULTIFOTOS_EFEITOS_VALIDOS.length)];
+        }
+        return MULTIFOTOS_EFEITOS_VALIDOS.includes(efeitoConfig) ? efeitoConfig : 'kenburns';
+    };
+
+    const limparClassesEfeito = (el) => {
+        el.classList.remove(
+            'mf-ativa', 'mf-saindo',
+            'mf-efeito-kenburns-in', 'mf-efeito-kenburns-out',
+            'mf-efeito-fade', 'mf-efeito-slide', 'mf-efeito-zoom'
+        );
+    };
+
+    carregarNaCamada(camadas[0], fotos[0]);
+    const efeitoInicial = escolherEfeito();
+    camadas[0].camada.style.setProperty('--mf-duracao', `${intervaloMs}ms`);
+    camadas[0].camada.classList.add('mf-ativa', efeitoInicial === 'kenburns' ? 'mf-efeito-kenburns-in' : `mf-efeito-${efeitoInicial}`);
+    preCarregarProxima();
+
+    const avancarFoto = () => {
+        if (!document.body.contains(wrap)) {
+            destruir();
+            return;
+        }
+        if (fotos.length <= 1) return;
+
+        const anteriorIdx = slotAtivo;
+        const proximoSlot = 1 - slotAtivo;
+        indiceAtual = (indiceAtual + 1) % fotos.length;
+        slotAtivo = proximoSlot;
+
+        const camadaAnterior = camadas[anteriorIdx].camada;
+        const camadaNovaObj = camadas[proximoSlot];
+        const camadaNova = camadaNovaObj.camada;
+
+        carregarNaCamada(camadaNovaObj, fotos[indiceAtual]);
+
+        limparClassesEfeito(camadaNova);
+        camadaAnterior.classList.remove('mf-ativa');
+        camadaAnterior.classList.add('mf-saindo');
+
+        const efeito = escolherEfeito();
+        alternadorKb = !alternadorKb;
+        const classeEfeito = efeito === 'kenburns'
+            ? (alternadorKb ? 'mf-efeito-kenburns-out' : 'mf-efeito-kenburns-in')
+            : `mf-efeito-${efeito}`;
+
+        camadaNova.style.setProperty('--mf-duracao', `${intervaloMs}ms`);
+        void camadaNova.offsetWidth;
+        camadaNova.classList.add('mf-ativa', classeEfeito);
+
+        clearTimeout(timerLimparSaindo);
+        timerLimparSaindo = setTimeout(() => {
+            limparClassesEfeito(camadaAnterior);
+        }, 1000);
+
+        if (contadorEl) contadorEl.textContent = `${indiceAtual + 1} / ${fotos.length}`;
+        reiniciarBarraProgresso();
+        preCarregarProxima();
+    };
+
+    const iniciar = () => {
+        if (fotos.length <= 1) return;
+        if (rodando) return;
+        rodando = true;
+        reiniciarBarraProgresso();
+        timer = setInterval(avancarFoto, intervaloMs);
+    };
+
+    const pausar = () => {
+        rodando = false;
+        if (timer) {
+            clearInterval(timer);
+            timer = null;
+        }
+        if (barraFillEl) {
+            barraFillEl.style.animation = 'none';
+        }
+    };
+
+    const destruir = () => {
+        pausar();
+        clearTimeout(timerLimparSaindo);
+    };
+
+    wrap._multifotos = { iniciar, pausar, destruir };
+    return wrap;
+}
+
 function renderizarCarrossel() {
     const container = document.getElementById('carrossel-imagens');
     if (!container) return;
+    pararTodosTimersMultifotos(container);
     container.innerHTML = '';
 
     // Sempre reseta para o primeiro slide para consistência com o array carregado se indiceImagem for inválido
@@ -794,6 +984,8 @@ function renderizarCarrossel() {
             div.className = `slide-texto slide-voos-container ${i === 0 ? 'ativa' : ''}`;
             div.innerHTML = gerarHTMLSlideVoos();
             container.appendChild(div);
+        } else if (item.tipo === "multifotos") {
+            container.appendChild(criarSlideMultifotos(item, i === 0));
         } else if (item.tipo === "iframe" || item.tipo === "url") {
             // Slide contendo iframe/URL externa
             const iframe = document.createElement('iframe');
@@ -832,11 +1024,13 @@ function renderizarCarrossel() {
     atualizarLegenda(0);
     requestAnimationFrame(() => ajustarFonteSlidesTexto());
 
-    // Se o primeiro slide for vídeo, inicia a reprodução do início
+    // Se o primeiro slide for vídeo ou multifotos, inicia a reprodução
     const primeiroSlide = container.firstElementChild;
     if (primeiroSlide && primeiroSlide.tagName === 'VIDEO') {
         primeiroSlide.currentTime = 0;
         primeiroSlide.play().catch(e => console.log("Erro ao reproduzir primeiro vídeo:", e));
+    } else if (primeiroSlide && primeiroSlide._multifotos) {
+        primeiroSlide._multifotos.iniciar();
     }
 }
 
@@ -942,6 +1136,9 @@ function mudarSlide(direcao) {
     }
 
     const novoSlide = slides[indiceImagem];
+    if (slideAnterior && slideAnterior !== novoSlide && slideAnterior._multifotos) {
+        slideAnterior._multifotos.pausar();
+    }
     if (novoSlide) {
         aplicarTransicaoSemPiscar(slides, slideAnterior, novoSlide);
         ajustarAlturaCarrosselMobile(novoSlide);
@@ -957,6 +1154,8 @@ function mudarSlide(direcao) {
         if (novoSlide.tagName === 'VIDEO') {
             novoSlide.currentTime = 0;
             novoSlide.play().catch(e => console.log("Erro ao reproduzir vídeo:", e));
+        } else if (novoSlide._multifotos) {
+            novoSlide._multifotos.iniciar();
         }
     }
 
@@ -1010,9 +1209,14 @@ function iniciarCarrossel() {
             iniciarCarrossel();
         }, tempoSeguranca);
     } else {
-        // Se for imagem ou texto, usa o temporizador normal do CONFIG_GLOBAL
+        // Se for imagem, multifotos ou texto, usa o temporizador configurado
         const item = destaquesAtivos[indiceImagem];
-        const tempoAtual = (item && item.tempo) || CONFIG_GLOBAL.sistemas.intervaloCarrosselPadraoMs || 10000;
+        let tempoAtual = (item && item.tempo) || CONFIG_GLOBAL.sistemas.intervaloCarrosselPadraoMs || 10000;
+        if (item && item.tipo === 'multifotos' && !item.tempo) {
+            const qtdFotos = Array.isArray(item.fotos) && item.fotos.length > 0 ? item.fotos.length : 1;
+            const intervFoto = Math.max(1500, parseInt(item.intervaloFotoMs, 10) || 4000);
+            tempoAtual = Math.max(qtdFotos * intervFoto, CONFIG_GLOBAL.sistemas.intervaloCarrosselPadraoMs || 5000);
+        }
         timerCarrossel = setTimeout(() => {
             mudarSlide(1);
             iniciarCarrossel();
@@ -1049,6 +1253,7 @@ let destaquesAtivos2 = [];
 function renderizarCarrossel2() {
     const container = document.getElementById('carrossel-imagens-2');
     if (!container) return;
+    pararTodosTimersMultifotos(container);
     container.innerHTML = '';
 
     destaquesAtivos2 = obterDestaquesFiltradosLista(destaques2);
@@ -1067,6 +1272,8 @@ function renderizarCarrossel2() {
             div.className = `slide-texto slide-voos-container ${i === 0 ? 'ativa' : ''}`;
             div.innerHTML = gerarHTMLSlideVoos();
             container.appendChild(div);
+        } else if (item.tipo === "multifotos") {
+            container.appendChild(criarSlideMultifotos(item, i === 0));
         } else if (item.tipo === "iframe" || item.tipo === "url") {
             const iframe = document.createElement('iframe');
             iframe.src = item.url;
@@ -1107,6 +1314,8 @@ function renderizarCarrossel2() {
     if (primeiroSlide && primeiroSlide.tagName === 'VIDEO') {
         primeiroSlide.currentTime = 0;
         primeiroSlide.play().catch(e => console.log("Erro ao reproduzir primeiro vídeo (Carrossel 2):", e));
+    } else if (primeiroSlide && primeiroSlide._multifotos) {
+        primeiroSlide._multifotos.iniciar();
     }
 }
 
@@ -1164,6 +1373,9 @@ function mudarSlide2(direcao) {
     if (indiceImagem2 >= slides.length || indiceImagem2 < 0) indiceImagem2 = 0;
 
     const novoSlide = slides[indiceImagem2];
+    if (slideAnterior && slideAnterior !== novoSlide && slideAnterior._multifotos) {
+        slideAnterior._multifotos.pausar();
+    }
     if (novoSlide) {
         aplicarTransicaoSemPiscar(slides, slideAnterior, novoSlide);
         const imgSlide2 = novoSlide.tagName === 'IMG' ? novoSlide : novoSlide.querySelector('.slide-imagem-frente');
@@ -1174,6 +1386,8 @@ function mudarSlide2(direcao) {
         if (novoSlide.tagName === 'VIDEO') {
             novoSlide.currentTime = 0;
             novoSlide.play().catch(e => console.log("Erro ao reproduzir vídeo (Carrossel 2):", e));
+        } else if (novoSlide._multifotos) {
+            novoSlide._multifotos.iniciar();
         }
     }
 
@@ -1212,7 +1426,12 @@ function iniciarCarrossel2() {
         }, tempoSeguranca);
     } else {
         const item = destaquesAtivos2[indiceImagem2];
-        const tempoAtual = (item && item.tempo) || CONFIG_GLOBAL.sistemas.intervaloCarrosselPadraoMs || 10000;
+        let tempoAtual = (item && item.tempo) || CONFIG_GLOBAL.sistemas.intervaloCarrosselPadraoMs || 10000;
+        if (item && item.tipo === 'multifotos' && !item.tempo) {
+            const qtdFotos = Array.isArray(item.fotos) && item.fotos.length > 0 ? item.fotos.length : 1;
+            const intervFoto = Math.max(1500, parseInt(item.intervaloFotoMs, 10) || 4000);
+            tempoAtual = Math.max(qtdFotos * intervFoto, CONFIG_GLOBAL.sistemas.intervaloCarrosselPadraoMs || 5000);
+        }
         timerCarrossel2 = setTimeout(() => {
             mudarSlide2(1);
             iniciarCarrossel2();
@@ -1732,38 +1951,153 @@ async function cobelCarregarMidiasGithub(forcar = false) {
 
 let cobelGaleriaSlideIndexAlvo = null;
 let cobelGaleriaFiltroTipo = 'todos';
+let cobelGaleriaFonteAtiva = 'github'; // 'github' | 'google'
+let cobelGaleriaModoMulti = false;
 let cobelGaleriaPathSelecionado = '';
+let cobelGaleriaPathsSelecionados = [];
+let cobelGoogleFotosCache = [];
+let cobelGoogleFotosCarregado = false;
+let cobelGoogleFotosCarregando = false;
+
+async function cobelCarregarGoogleFotosAdmin(forcar = false) {
+    if (cobelGoogleFotosCarregando) return;
+    if (cobelGoogleFotosCarregado && !forcar && cobelGoogleFotosCache.length > 0) return;
+
+    cobelGoogleFotosCarregando = true;
+    try {
+        let urls = [];
+        if (!forcar && typeof fotosGaleriaLista !== 'undefined' && Array.isArray(fotosGaleriaLista) && fotosGaleriaLista.length > 0) {
+            urls = [...fotosGaleriaLista];
+        } else {
+            const { owner, repo, branch } = cobelObterCredenciaisGithubAdmin();
+            const ts = Date.now();
+            const promLocal = fetch(`./fotos_galeria.json?v=${ts}`, { cache: 'no-store' })
+                .then(r => r.ok ? r.json() : null)
+                .catch(() => null);
+            const promRaw = fetch(`https://raw.githubusercontent.com/${owner}/${repo}/${branch}/fotos_galeria.json?v=${ts}`, { cache: 'no-store' })
+                .then(r => r.ok ? r.json() : null)
+                .catch(() => null);
+            const [localData, rawData] = await Promise.all([promLocal, promRaw]);
+            const candidatos = [localData, rawData].filter(d => d && Array.isArray(d.fotos) && d.fotos.length > 0);
+            if (candidatos.length > 0) {
+                candidatos.sort((a, b) => parsearDataHoraAtualizacaoBR(b.ultima_atualizacao) - parsearDataHoraAtualizacaoBR(a.ultima_atualizacao));
+                urls = candidatos[0].fotos;
+            }
+        }
+
+        cobelGoogleFotosCache = urls
+            .filter(u => typeof u === 'string' && u.trim())
+            .map((u, idx) => ({
+                name: `Google Fotos #${String(idx + 1).padStart(2, '0')}`,
+                path: u.trim(),
+                localUrl: u.trim(),
+                rawUrl: u.trim(),
+                isVideo: false,
+                isGoogle: true
+            }));
+        cobelGoogleFotosCarregado = true;
+    } catch (err) {
+        console.warn('Não foi possível carregar fotos do Google Fotos COBEL:', err);
+    } finally {
+        cobelGoogleFotosCarregando = false;
+        if (document.getElementById('cobel-modal-midias')?.classList.contains('aberto') && cobelGaleriaFonteAtiva === 'google') {
+            cobelRenderizarGradeMidias();
+        }
+    }
+}
 
 function cobelAtualizarRodapeGaleria() {
     const infoEl = document.getElementById('cobel-galeria-selecionado-info');
     const okBtn = document.getElementById('cobel-galeria-btn-ok');
-    if (infoEl) {
-        infoEl.textContent = cobelGaleriaPathSelecionado
-            ? `Arquivo selecionado: ${cobelGaleriaPathSelecionado}`
-            : 'Clique em uma miniatura acima para selecionar';
+    if (cobelGaleriaModoMulti) {
+        const qtd = cobelGaleriaPathsSelecionados.length;
+        if (infoEl) {
+            infoEl.textContent = qtd > 0
+                ? `${qtd} foto(s) selecionada(s) (você pode misturar GitHub e Google Fotos)`
+                : 'Clique nas fotos acima para selecionar várias imagens';
+        }
+        if (okBtn) {
+            okBtn.disabled = qtd === 0;
+            okBtn.textContent = qtd > 0 ? `✅ Confirmar (${qtd})` : '✅ Confirmar';
+        }
+    } else {
+        if (infoEl) {
+            infoEl.textContent = cobelGaleriaPathSelecionado
+                ? `Arquivo selecionado: ${cobelGaleriaPathSelecionado.startsWith('http') ? 'Foto do Google Fotos COBEL' : cobelGaleriaPathSelecionado}`
+                : 'Clique em uma miniatura acima para selecionar';
+        }
+        if (okBtn) {
+            okBtn.disabled = !cobelGaleriaPathSelecionado;
+            okBtn.textContent = '✅ OK';
+        }
     }
-    if (okBtn) {
-        okBtn.disabled = !cobelGaleriaPathSelecionado;
+}
+
+function cobelAtualizarBotoesGaleriaUI() {
+    const tituloEl = document.getElementById('cobel-galeria-modal-titulo');
+    const subEl = document.getElementById('cobel-galeria-modal-sub');
+    const multiAcoesEl = document.getElementById('cobel-galeria-multi-acoes');
+    const btnVideo = document.querySelector('#cobel-modal-midias .cobel-galeria-filtro-btn[data-tipo="video"]');
+    const btnTodos = document.querySelector('#cobel-modal-midias .cobel-galeria-filtro-btn[data-tipo="todos"]');
+    const buscaEl = document.getElementById('cobel-galeria-busca');
+
+    if (tituloEl) {
+        tituloEl.textContent = cobelGaleriaModoMulti
+            ? '🎞️ Selecionar Fotos para o Multifotos'
+            : '📂 Galeria de Mídias (GitHub / Google Fotos)';
+    }
+    if (subEl) {
+        subEl.textContent = cobelGaleriaModoMulti
+            ? 'Clique nas miniaturas para marcar ou desmarcar várias fotos. Alterne entre GitHub e Google Fotos à vontade.'
+            : 'Clique em uma miniatura para selecionar e depois clique em OK (ou dê duplo clique)';
+    }
+    if (multiAcoesEl) {
+        multiAcoesEl.style.display = cobelGaleriaModoMulti ? 'flex' : 'none';
+    }
+    document.querySelectorAll('#cobel-modal-midias .cobel-galeria-fonte-btn[data-fonte]').forEach(btn => {
+        btn.classList.toggle('active', btn.dataset.fonte === cobelGaleriaFonteAtiva);
+    });
+
+    const esconderVideos = cobelGaleriaModoMulti || cobelGaleriaFonteAtiva === 'google';
+    if (btnVideo) btnVideo.style.display = esconderVideos ? 'none' : '';
+    if (btnTodos) btnTodos.style.display = esconderVideos ? 'none' : '';
+    if (esconderVideos) {
+        cobelGaleriaFiltroTipo = 'imagem';
+    }
+    document.querySelectorAll('#cobel-modal-midias .cobel-galeria-filtro-btn[data-tipo]').forEach(btn => {
+        btn.classList.toggle('active', btn.dataset.tipo === cobelGaleriaFiltroTipo);
+    });
+    if (buscaEl) {
+        buscaEl.placeholder = cobelGaleriaFonteAtiva === 'google'
+            ? '🔍 Filtrar por número (ex: 05)...'
+            : '🔍 Filtrar pelo nome do arquivo...';
     }
 }
 
 async function cobelAbrirGaleriaMidias(slideIndex) {
     cobelGaleriaSlideIndexAlvo = slideIndex;
+    cobelGaleriaModoMulti = false;
     cobelGaleriaFiltroTipo = 'todos';
     const listaAtual = cobelObterListaCarrosselAdmin();
     const urlAtual = (listaAtual[slideIndex] && listaAtual[slideIndex].url) ? listaAtual[slideIndex].url.trim() : '';
-    cobelGaleriaPathSelecionado = urlAtual.startsWith('imagens/') ? urlAtual : '';
+    cobelGaleriaFonteAtiva = /^https?:\/\/lh\d*\.googleusercontent\.com/i.test(urlAtual) ? 'google' : 'github';
+    cobelGaleriaPathSelecionado = urlAtual;
+    cobelGaleriaPathsSelecionados = [];
 
     const modal = document.getElementById('cobel-modal-midias');
     const buscaEl = document.getElementById('cobel-galeria-busca');
     if (buscaEl) buscaEl.value = '';
-    document.querySelectorAll('.cobel-galeria-filtro-btn[data-tipo]').forEach(btn => {
-        btn.classList.toggle('active', btn.dataset.tipo === 'todos');
-    });
+    cobelAtualizarBotoesGaleriaUI();
     cobelAtualizarRodapeGaleria();
     if (modal) modal.classList.add('aberto');
 
-    if (!cobelMidiasGithubCarregado) {
+    if (cobelGaleriaFonteAtiva === 'google') {
+        if (!cobelGoogleFotosCarregado) {
+            const gridEl = document.getElementById('cobel-galeria-midias-grid');
+            if (gridEl) gridEl.innerHTML = `<div style="grid-column:1/-1; text-align:center; padding:32px; color:#475569; font-weight:600;">⏳ Carregando fotos do Google Fotos da COBEL...</div>`;
+            await cobelCarregarGoogleFotosAdmin(false);
+        }
+    } else if (!cobelMidiasGithubCarregado) {
         const gridEl = document.getElementById('cobel-galeria-midias-grid');
         if (gridEl) gridEl.innerHTML = `<div style="grid-column:1/-1; text-align:center; padding:32px; color:#475569; font-weight:600;">⏳ Carregando miniaturas da pasta imagens/ no GitHub...</div>`;
         await cobelCarregarMidiasGithub(true);
@@ -1772,16 +2106,83 @@ async function cobelAbrirGaleriaMidias(slideIndex) {
     if (buscaEl) buscaEl.focus();
 }
 
+async function cobelAbrirGaleriaMultifotos(slideIndex) {
+    cobelLerListasDaMemoriaHTML();
+    cobelGaleriaSlideIndexAlvo = slideIndex;
+    cobelGaleriaModoMulti = true;
+    cobelGaleriaFiltroTipo = 'imagem';
+    cobelGaleriaFonteAtiva = 'github';
+
+    const listaAtual = cobelObterListaCarrosselAdmin();
+    const item = listaAtual[slideIndex];
+    const fotosAtuais = (item && Array.isArray(item.fotos))
+        ? item.fotos.map(u => String(u || '').trim()).filter(Boolean)
+        : [];
+    cobelGaleriaPathsSelecionados = [...fotosAtuais];
+    cobelGaleriaPathSelecionado = '';
+
+    const modal = document.getElementById('cobel-modal-midias');
+    const buscaEl = document.getElementById('cobel-galeria-busca');
+    if (buscaEl) buscaEl.value = '';
+    cobelAtualizarBotoesGaleriaUI();
+    cobelAtualizarRodapeGaleria();
+    if (modal) modal.classList.add('aberto');
+
+    const gridEl = document.getElementById('cobel-galeria-midias-grid');
+    if (!cobelMidiasGithubCarregado && gridEl) {
+        gridEl.innerHTML = `<div style="grid-column:1/-1; text-align:center; padding:32px; color:#475569; font-weight:600;">⏳ Carregando miniaturas da pasta imagens/ no GitHub...</div>`;
+    }
+    await Promise.all([
+        !cobelMidiasGithubCarregado ? cobelCarregarMidiasGithub(true) : Promise.resolve(),
+        !cobelGoogleFotosCarregado ? cobelCarregarGoogleFotosAdmin(false) : Promise.resolve()
+    ]);
+    cobelRenderizarGradeMidias();
+    if (buscaEl) buscaEl.focus();
+}
+
+async function cobelMudarFonteGaleria(fonte) {
+    cobelGaleriaFonteAtiva = fonte === 'google' ? 'google' : 'github';
+    if (!cobelGaleriaModoMulti && cobelGaleriaFonteAtiva === 'github') {
+        cobelGaleriaFiltroTipo = 'todos';
+    }
+    const buscaEl = document.getElementById('cobel-galeria-busca');
+    if (buscaEl) buscaEl.value = '';
+    cobelAtualizarBotoesGaleriaUI();
+
+    const gridEl = document.getElementById('cobel-galeria-midias-grid');
+    if (cobelGaleriaFonteAtiva === 'google' && !cobelGoogleFotosCarregado) {
+        if (gridEl) gridEl.innerHTML = `<div style="grid-column:1/-1; text-align:center; padding:32px; color:#475569; font-weight:600;">⏳ Carregando fotos do Google Fotos da COBEL...</div>`;
+        await cobelCarregarGoogleFotosAdmin(false);
+    } else if (cobelGaleriaFonteAtiva === 'github' && !cobelMidiasGithubCarregado) {
+        if (gridEl) gridEl.innerHTML = `<div style="grid-column:1/-1; text-align:center; padding:32px; color:#475569; font-weight:600;">⏳ Carregando miniaturas da pasta imagens/ no GitHub...</div>`;
+        await cobelCarregarMidiasGithub(true);
+    }
+    cobelRenderizarGradeMidias();
+}
+
+async function cobelAtualizarFonteGaleriaAtiva() {
+    const gridEl = document.getElementById('cobel-galeria-midias-grid');
+    if (cobelGaleriaFonteAtiva === 'google') {
+        if (gridEl) gridEl.innerHTML = `<div style="grid-column:1/-1; text-align:center; padding:32px; color:#475569; font-weight:600;">⏳ Atualizando lista do Google Fotos da COBEL...</div>`;
+        await cobelCarregarGoogleFotosAdmin(true);
+        cobelRenderizarGradeMidias();
+    } else {
+        await cobelCarregarMidiasGithub(true);
+    }
+}
+
 function cobelFecharGaleriaMidias() {
     const modal = document.getElementById('cobel-modal-midias');
     if (modal) modal.classList.remove('aberto');
     cobelGaleriaSlideIndexAlvo = null;
     cobelGaleriaPathSelecionado = '';
+    cobelGaleriaPathsSelecionados = [];
+    cobelGaleriaModoMulti = false;
 }
 
 function cobelFiltrarTipoGaleria(tipo) {
     cobelGaleriaFiltroTipo = tipo;
-    document.querySelectorAll('.cobel-galeria-filtro-btn[data-tipo]').forEach(btn => {
+    document.querySelectorAll('#cobel-modal-midias .cobel-galeria-filtro-btn[data-tipo]').forEach(btn => {
         btn.classList.toggle('active', btn.dataset.tipo === tipo);
     });
     cobelRenderizarGradeMidias();
@@ -1793,37 +2194,63 @@ function cobelGerarThumbMidiaHTML(m) {
     if (m.isVideo) {
         return `<video src="${primary}#t=0.8" muted playsinline preload="auto" onloadedmetadata="try{if(this.duration&&isFinite(this.duration))this.currentTime=Math.min(0.8,this.duration/3);}catch(e){}" onmouseenter="this.play().catch(()=>{})" onmouseleave="this.pause()" onerror="if(this.dataset.fb!='1'&&'${fallback}'){this.dataset.fb='1';this.src='${fallback}#t=0.8';}"></video><span class="cobel-galeria-tag">🎬 VÍDEO</span>`;
     }
-    return `<img src="${primary}" alt="${m.name}" onerror="if(this.dataset.fb!='1'&&'${fallback}'){this.dataset.fb='1';this.src='${fallback}';}"><span class="cobel-galeria-tag">🖼️ IMG</span>`;
+    const tag = m.isGoogle ? '📸 G.FOTOS' : '🖼️ IMG';
+    return `<img src="${primary}" alt="${m.name}" loading="lazy" referrerpolicy="no-referrer" onerror="if(this.dataset.fb!='1'&&'${fallback}'){this.dataset.fb='1';this.src='${fallback}';}"><span class="cobel-galeria-tag">${tag}</span>`;
+}
+
+function cobelObterItensFiltradosGaleria() {
+    const busca = (document.getElementById('cobel-galeria-busca')?.value || '').trim().toLowerCase();
+    const origem = cobelGaleriaFonteAtiva === 'google' ? cobelGoogleFotosCache : cobelMidiasGithubCache;
+    return origem.filter(m => {
+        if ((cobelGaleriaModoMulti || cobelGaleriaFiltroTipo === 'imagem') && m.isVideo) return false;
+        if (cobelGaleriaFiltroTipo === 'video' && !m.isVideo) return false;
+        if (busca && !m.name.toLowerCase().includes(busca)) return false;
+        return true;
+    });
 }
 
 function cobelRenderizarGradeMidias() {
     const gridEl = document.getElementById('cobel-galeria-midias-grid');
     if (!gridEl) return;
 
-    const busca = (document.getElementById('cobel-galeria-busca')?.value || '').trim().toLowerCase();
     const listaAtual = cobelObterListaCarrosselAdmin();
-    const urlAtual = (cobelGaleriaSlideIndexAlvo !== null && listaAtual[cobelGaleriaSlideIndexAlvo])
+    const urlAtual = (!cobelGaleriaModoMulti && cobelGaleriaSlideIndexAlvo !== null && listaAtual[cobelGaleriaSlideIndexAlvo])
         ? (listaAtual[cobelGaleriaSlideIndexAlvo].url || '').trim()
         : '';
 
-    const filtrados = cobelMidiasGithubCache.filter(m => {
-        if (cobelGaleriaFiltroTipo === 'imagem' && m.isVideo) return false;
-        if (cobelGaleriaFiltroTipo === 'video' && !m.isVideo) return false;
-        if (busca && !m.name.toLowerCase().includes(busca)) return false;
-        return true;
-    });
+    const filtrados = cobelObterItensFiltradosGaleria();
 
     if (filtrados.length === 0) {
-        gridEl.innerHTML = `<div style="grid-column:1/-1; text-align:center; padding:32px; color:#64748b;">Nenhum arquivo encontrado para este filtro.</div>`;
+        const msgVazia = cobelGaleriaFonteAtiva === 'google'
+            ? 'Nenhuma foto encontrada no álbum do Google Fotos COBEL. Clique em "🔄 Atualizar" para tentar novamente.'
+            : 'Nenhum arquivo encontrado para este filtro.';
+        gridEl.innerHTML = `<div style="grid-column:1/-1; text-align:center; padding:32px; color:#64748b;">${msgVazia}</div>`;
         return;
     }
 
     gridEl.innerHTML = filtrados.map(m => {
-        const isSel = m.path === cobelGaleriaPathSelecionado;
-        const isAtual = m.path === urlAtual;
-        const safePath = m.path.replace(/'/g, "\\'");
+        const safePath = m.path.replace(/\\/g, '\\\\').replace(/'/g, "\\'");
         const thumbHTML = cobelGerarThumbMidiaHTML(m);
 
+        if (cobelGaleriaModoMulti) {
+            const posSel = cobelGaleriaPathsSelecionados.indexOf(m.path);
+            const isSel = posSel !== -1;
+            const badgeDireita = isSel
+                ? `<span class="cobel-galeria-tag-atual" style="background:#0284c7;">✓ ${posSel + 1}</span>`
+                : '';
+            return `
+                <button type="button" class="cobel-galeria-item${isSel ? ' selecionado' : ''}" onclick="cobelMarcarMidiaGaleria('${safePath}')" title="${m.name}">
+                    <div class="cobel-galeria-thumb">
+                        ${thumbHTML}
+                        ${badgeDireita}
+                    </div>
+                    <div class="cobel-galeria-nome">${m.name}</div>
+                </button>
+            `;
+        }
+
+        const isSel = m.path === cobelGaleriaPathSelecionado;
+        const isAtual = m.path === urlAtual;
         const badgeDireita = isSel
             ? '<span class="cobel-galeria-tag-atual" style="background:#0284c7;">✓ Selecionado</span>'
             : (isAtual ? '<span class="cobel-galeria-tag-atual">Atual</span>' : '');
@@ -1841,14 +2268,54 @@ function cobelRenderizarGradeMidias() {
 }
 
 function cobelMarcarMidiaGaleria(path) {
-    cobelGaleriaPathSelecionado = path;
+    if (cobelGaleriaModoMulti) {
+        const idx = cobelGaleriaPathsSelecionados.indexOf(path);
+        if (idx === -1) {
+            cobelGaleriaPathsSelecionados.push(path);
+        } else {
+            cobelGaleriaPathsSelecionados.splice(idx, 1);
+        }
+    } else {
+        cobelGaleriaPathSelecionado = path;
+    }
+    cobelAtualizarRodapeGaleria();
+    cobelRenderizarGradeMidias();
+}
+
+function cobelSelecionarTodasGaleria() {
+    if (!cobelGaleriaModoMulti) return;
+    const visiveis = cobelObterItensFiltradosGaleria();
+    visiveis.forEach(m => {
+        if (!cobelGaleriaPathsSelecionados.includes(m.path)) {
+            cobelGaleriaPathsSelecionados.push(m.path);
+        }
+    });
+    cobelAtualizarRodapeGaleria();
+    cobelRenderizarGradeMidias();
+}
+
+function cobelLimparSelecaoGaleria() {
+    if (!cobelGaleriaModoMulti) return;
+    cobelGaleriaPathsSelecionados = [];
     cobelAtualizarRodapeGaleria();
     cobelRenderizarGradeMidias();
 }
 
 function cobelConfirmarMidiaGaleria() {
-    if (cobelGaleriaSlideIndexAlvo === null || !cobelGaleriaPathSelecionado) return;
+    if (cobelGaleriaSlideIndexAlvo === null) return;
     const idx = cobelGaleriaSlideIndexAlvo;
+    if (cobelGaleriaModoMulti) {
+        if (cobelGaleriaPathsSelecionados.length === 0) return;
+        const escolhidas = [...cobelGaleriaPathsSelecionados];
+        cobelFecharGaleriaMidias();
+        const listaAtual = cobelObterListaCarrosselAdmin();
+        if (listaAtual[idx]) {
+            listaAtual[idx].fotos = escolhidas;
+            cobelCarrosselRenderLista();
+        }
+        return;
+    }
+    if (!cobelGaleriaPathSelecionado) return;
     const escolhido = cobelGaleriaPathSelecionado;
     cobelFecharGaleriaMidias();
     cobelCarrosselAtualizarUrl(idx, escolhido);
@@ -1897,8 +2364,9 @@ function cobelFormatarTamanhoBytes(bytes) {
 function cobelMidiaEmUsoNosCarrosseis(path) {
     const lista1 = typeof destaques !== 'undefined' && Array.isArray(destaques) ? destaques : [];
     const lista2 = typeof destaques2 !== 'undefined' && Array.isArray(destaques2) ? destaques2 : [];
-    const c1 = lista1.some(s => (s.url || '').trim() === path);
-    const c2 = lista2.some(s => (s.url || '').trim() === path);
+    const usa = (s) => (s.url || '').trim() === path || (Array.isArray(s.fotos) && s.fotos.some(f => String(f || '').trim() === path));
+    const c1 = lista1.some(usa);
+    const c2 = lista2.some(usa);
     if (c1 && c2) return 'Carrossel 1 e 2';
     if (c1) return 'Carrossel 1';
     if (c2) return 'Carrossel 2';
@@ -2083,6 +2551,17 @@ async function cobelOrgRenomearMidia(oldPath) {
                 if ((s.url || '').trim() === oldPath) {
                     s.url = newPath;
                     atualizouSlides = true;
+                }
+                if (Array.isArray(s.fotos)) {
+                    let mudouFoto = false;
+                    s.fotos = s.fotos.map(f => {
+                        if (String(f || '').trim() === oldPath) {
+                            mudouFoto = true;
+                            return newPath;
+                        }
+                        return f;
+                    });
+                    if (mudouFoto) atualizouSlides = true;
                 }
             });
         });
@@ -2285,19 +2764,33 @@ function cobelCarrosselRenderLista() {
     if (!listDiv) return;
     const listaAtual = cobelObterListaCarrosselAdmin();
     listDiv.innerHTML = listaAtual.map((item, index) => {
+        const isMultifotos = item.tipo === "multifotos";
         const isVoos = item.tipo === "voos";
         const isBrasileirao = item.tipo === "brasileirao";
         const isCopa = item.tipo === "copa";
         const isIframe = item.tipo === "iframe" || item.tipo === "url";
-        const isText = (item.texto || item.titulo) && !isCopa && !isBrasileirao && !isVoos && !isIframe;
-        const isMedia = !isCopa && !isBrasileirao && !isVoos && !isIframe && !isText;
+        const isText = (item.texto || item.titulo) && !isMultifotos && !isCopa && !isBrasileirao && !isVoos && !isIframe;
+        const isMedia = !isMultifotos && !isCopa && !isBrasileirao && !isVoos && !isIframe && !isText;
 
         const isVideo = isMedia && item.url && /\.(mp4|webm|ogg|mov)$/i.test(item.url);
         const isImage = isMedia && item.url && !isVideo;
 
         let previewHTML = '';
-        if (isImage) {
-            previewHTML = `<img src="${item.url}" alt="Preview">`;
+        if (isMultifotos) {
+            const fotosMf = Array.isArray(item.fotos) ? item.fotos.filter(Boolean) : [];
+            if (fotosMf.length > 0) {
+                const miniaturas = fotosMf.slice(0, 4).map(u => `<img src="${u}" alt="Foto" referrerpolicy="no-referrer">`).join('');
+                previewHTML = `
+                    <div class="cobel-mf-preview-grid">
+                        ${miniaturas}
+                        <span class="cobel-mf-preview-badge">🎞️ ${fotosMf.length}</span>
+                    </div>
+                `;
+            } else {
+                previewHTML = `<span class="cobel-carrossel-card-preview-text">🎞️</span>`;
+            }
+        } else if (isImage) {
+            previewHTML = `<img src="${item.url}" alt="Preview" referrerpolicy="no-referrer">`;
         } else if (isVideo) {
             previewHTML = `<video src="${item.url}#t=0.8" muted playsinline preload="auto" onloadedmetadata="try{if(this.duration&&isFinite(this.duration))this.currentTime=Math.min(0.8,this.duration/3);}catch(e){}"></video>`;
         } else if (isIframe) {
@@ -2317,6 +2810,7 @@ function cobelCarrosselRenderLista() {
                 <label style="font-size:0.8rem; font-weight: bold; color: var(--texto-claro);">Tipo de Slide:</label>
                 <select onchange="cobelCarrosselMudarTipo(${index}, this.value)" style="width: 100%; padding: 4px; border-radius: 4px; border: 1px solid #cbd5e1; font-family: inherit; font-size: 0.85rem; background: white; cursor: pointer;">
                     <option value="media" ${isMedia ? 'selected' : ''}>🖼️ Imagem / Vídeo</option>
+                    <option value="multifotos" ${isMultifotos ? 'selected' : ''}>🎞️ Multifotos (Slideshow)</option>
                     <option value="texto" ${isText ? 'selected' : ''}>📝 Card de Texto</option>
                     <option value="iframe" ${isIframe ? 'selected' : ''}>🌐 URL (Iframe)</option>
                     <option value="voos" ${isVoos ? 'selected' : ''}>🚁 Informativo de Voos P-53 (SITAER)</option>
@@ -2327,7 +2821,62 @@ function cobelCarrosselRenderLista() {
         `;
 
         let fieldsHTML = '';
-        if (isText) {
+        if (isMultifotos) {
+            const fotosMf = Array.isArray(item.fotos) ? item.fotos.filter(Boolean) : [];
+            const segundosFoto = Math.max(1, Number(((parseInt(item.intervaloFotoMs, 10) || 4000) / 1000).toFixed(1)));
+            const efeitoAtual = item.efeitoTransicao || 'kenburns';
+            const legendaEsc = String(item.legenda || '').replace(/"/g, '&quot;');
+
+            const thumbsHTML = fotosMf.length > 0
+                ? `<div class="cobel-mf-lista-thumbs">
+                    ${fotosMf.map((fotoUrl, fIdx) => {
+                        const isGoogle = /^https?:\/\/lh\d*\.googleusercontent\.com/i.test(fotoUrl);
+                        const origemTag = isGoogle ? 'G.Fotos' : 'Git';
+                        return `
+                            <div class="cobel-mf-thumb-item" title="${isGoogle ? 'Google Fotos COBEL' : fotoUrl}">
+                                <img src="${fotoUrl}" alt="Foto ${fIdx + 1}" loading="lazy" referrerpolicy="no-referrer">
+                                <span class="cobel-mf-thumb-origem ${isGoogle ? 'google' : 'git'}">${origemTag}</span>
+                                <div class="cobel-mf-thumb-acoes">
+                                    <button type="button" onclick="cobelMultifotosMoverFoto(${index}, ${fIdx}, -1)" title="Mover para esquerda" ${fIdx === 0 ? 'disabled' : ''}>◀</button>
+                                    <button type="button" onclick="cobelMultifotosMoverFoto(${index}, ${fIdx}, 1)" title="Mover para direita" ${fIdx === fotosMf.length - 1 ? 'disabled' : ''}>▶</button>
+                                    <button type="button" class="remover" onclick="cobelMultifotosRemoverFoto(${index}, ${fIdx})" title="Remover foto">✕</button>
+                                </div>
+                            </div>
+                        `;
+                    }).join('')}
+                   </div>`
+                : `<div class="cobel-mf-vazio-aviso">Nenhuma foto selecionada ainda. Clique no botão acima para escolher fotos do GitHub ou do Google Fotos da COBEL.</div>`;
+
+            fieldsHTML = `
+                <div class="cobel-form-grupo" style="margin-bottom:8px;">
+                    <label style="font-size:0.8rem; font-weight:bold; color: var(--petro-azul);">🎞️ Fotos selecionadas (${fotosMf.length}):</label>
+                    <div style="display:flex; gap:6px; flex-wrap:wrap; align-items:center;">
+                        <button type="button" onclick="cobelAbrirGaleriaMultifotos(${index})" style="padding:6px 12px; border-radius:6px; border:1px solid #004b87; background:#004b87; color:#ffffff; font-weight:700; cursor:pointer; font-size:0.82rem;">🖼️ Selecionar Fotos (GitHub / Google Fotos)</button>
+                    </div>
+                    ${thumbsHTML}
+                </div>
+                <div class="cobel-form-grupo" style="margin-bottom:8px;">
+                    <label style="font-size:0.8rem;">Legenda do Banner:</label>
+                    <input type="text" class="carrossel-item-legenda" value="${legendaEsc}" placeholder="Legenda exibida abaixo das fotos">
+                </div>
+                <div class="cobel-form-grid-2" style="margin-bottom:8px;">
+                    <div class="cobel-form-grupo" style="margin-bottom:0;">
+                        <label style="font-size:0.8rem;">⏱️ Troca de foto (segundos):</label>
+                        <input type="number" class="carrossel-item-intervalo-foto" min="1.5" max="60" step="0.5" value="${segundosFoto}" placeholder="4">
+                    </div>
+                    <div class="cobel-form-grupo" style="margin-bottom:0;">
+                        <label style="font-size:0.8rem;">✨ Efeito de transição:</label>
+                        <select class="carrossel-item-efeito-transicao" style="width:100%; padding:6px; border-radius:6px; border:1px solid #cbd5e1; background:#fff; font-family:inherit; font-size:0.85rem;">
+                            <option value="kenburns" ${efeitoAtual === 'kenburns' ? 'selected' : ''}>✨ Crossfade + Zoom suave (Ken Burns)</option>
+                            <option value="fade" ${efeitoAtual === 'fade' ? 'selected' : ''}>🌫️ Crossfade suave</option>
+                            <option value="slide" ${efeitoAtual === 'slide' ? 'selected' : ''}>➡️ Deslizar lateral</option>
+                            <option value="zoom" ${efeitoAtual === 'zoom' ? 'selected' : ''}>🔍 Zoom dinâmico</option>
+                            <option value="aleatorio" ${efeitoAtual === 'aleatorio' ? 'selected' : ''}>🎲 Variado (alterna efeitos)</option>
+                        </select>
+                    </div>
+                </div>
+            `;
+        } else if (isText) {
             fieldsHTML = `
                 <div class="cobel-form-grupo" style="margin-bottom:8px;">
                     <label style="font-size:0.8rem;">Título do Slide:</label>
@@ -2410,14 +2959,14 @@ function cobelCarrosselRenderLista() {
             <div class="cobel-form-grid-2">
                 <div class="cobel-form-grupo" style="margin-bottom:0;">
                     <label style="font-size:0.8rem;">Duração Individual (ms - opcional):</label>
-                    <input type="number" class="carrossel-item-tempo" value="${item.tempo || ''}" placeholder="Padrão: 10000">
+                    <input type="number" class="carrossel-item-tempo" value="${item.tempo || ''}" placeholder="${isMultifotos ? 'Automático (todas as fotos)' : 'Padrão: 10000'}">
                 </div>
                 <div class="cobel-form-grupo" style="margin-bottom:0; flex-direction: row; align-items: center; justify-content: space-between; gap: 8px;">
                     <div style="display: flex; align-items: center; gap: 6px;">
                         <input type="checkbox" class="carrossel-item-visivel" ${item.visivel !== false ? 'checked' : ''} style="width: auto; cursor: pointer;">
                         <label style="font-size:0.85rem; font-weight: bold; color: var(--texto); cursor: pointer; margin: 0;">Visível no Painel</label>
                     </div>
-                    <span style="font-size: 0.85rem; font-weight: bold; color: var(--petro-azul);">Tipo: ${isText ? "Texto" : isVoos ? "Voos P-53" : isBrasileirao ? "Brasileirão" : isCopa ? "Copa 2026" : isIframe ? "Iframe" : isVideo ? "Vídeo" : "Imagem"}</span>
+                    <span style="font-size: 0.85rem; font-weight: bold; color: var(--petro-azul);">Tipo: ${isMultifotos ? "Multifotos" : isText ? "Texto" : isVoos ? "Voos P-53" : isBrasileirao ? "Brasileirão" : isCopa ? "Copa 2026" : isIframe ? "Iframe" : isVideo ? "Vídeo" : "Imagem"}</span>
                 </div>
             </div>
         `;
@@ -2495,6 +3044,8 @@ function cobelCarrosselMudarTipo(index, novoTipo) {
     cobelLerListasDaMemoriaHTML();
     const listaAtual = cobelObterListaCarrosselAdmin();
     const item = listaAtual[index];
+    const urlAnterior = item.url;
+    const legendaAnterior = item.legenda;
     
     // Reseta propriedades
     delete item.titulo;
@@ -2502,8 +3053,17 @@ function cobelCarrosselMudarTipo(index, novoTipo) {
     delete item.url;
     delete item.legenda;
     delete item.tipo;
+    delete item.fotos;
+    delete item.intervaloFotoMs;
+    delete item.efeitoTransicao;
     
-    if (novoTipo === "texto") {
+    if (novoTipo === "multifotos") {
+        item.tipo = "multifotos";
+        item.fotos = (urlAnterior && !/\.(mp4|webm|ogg|mov)$/i.test(urlAnterior) && urlAnterior !== 'imagens/seu_arquivo.jpg') ? [urlAnterior] : [];
+        item.legenda = legendaAnterior || "";
+        item.intervaloFotoMs = 4000;
+        item.efeitoTransicao = "kenburns";
+    } else if (novoTipo === "texto") {
         item.titulo = "Novo Card";
         item.texto = "Insira o texto aqui...";
     } else if (novoTipo === "iframe") {
@@ -2533,6 +3093,44 @@ function cobelCarrosselAdicionarTexto() {
 function cobelCarrosselAdicionarMidia() {
     cobelLerListasDaMemoriaHTML();
     cobelObterListaCarrosselAdmin().push({ url: "imagens/seu_arquivo.jpg", legenda: "Legenda da nova mídia", tempo: 10000 });
+    cobelCarrosselRenderLista();
+}
+
+function cobelCarrosselAdicionarMultifotos() {
+    cobelLerListasDaMemoriaHTML();
+    const listaAtual = cobelObterListaCarrosselAdmin();
+    listaAtual.push({
+        tipo: "multifotos",
+        fotos: [],
+        legenda: "",
+        intervaloFotoMs: 4000,
+        efeitoTransicao: "kenburns",
+        visivel: true
+    });
+    const novoIdx = listaAtual.length - 1;
+    cobelCarrosselRenderLista();
+    cobelAbrirGaleriaMultifotos(novoIdx);
+}
+
+function cobelMultifotosMoverFoto(slideIndex, fotoIndex, direcao) {
+    cobelLerListasDaMemoriaHTML();
+    const listaAtual = cobelObterListaCarrosselAdmin();
+    const item = listaAtual[slideIndex];
+    if (!item || !Array.isArray(item.fotos)) return;
+    const novoIdx = fotoIndex + direcao;
+    if (novoIdx < 0 || novoIdx >= item.fotos.length) return;
+    const temp = item.fotos[fotoIndex];
+    item.fotos[fotoIndex] = item.fotos[novoIdx];
+    item.fotos[novoIdx] = temp;
+    cobelCarrosselRenderLista();
+}
+
+function cobelMultifotosRemoverFoto(slideIndex, fotoIndex) {
+    cobelLerListasDaMemoriaHTML();
+    const listaAtual = cobelObterListaCarrosselAdmin();
+    const item = listaAtual[slideIndex];
+    if (!item || !Array.isArray(item.fotos)) return;
+    item.fotos.splice(fotoIndex, 1);
     cobelCarrosselRenderLista();
 }
 
@@ -2608,13 +3206,25 @@ function cobelLerListasDaMemoriaHTML() {
         const inputTexto = card.querySelector('.carrossel-item-texto');
         const inputUrl = card.querySelector('.carrossel-item-url');
         const inputLegenda = card.querySelector('.carrossel-item-legenda');
+        const inputIntervaloFoto = card.querySelector('.carrossel-item-intervalo-foto');
+        const selectEfeitoTransicao = card.querySelector('.carrossel-item-efeito-transicao');
 
         delete itemNovo.titulo;
         delete itemNovo.texto;
         delete itemNovo.url;
         delete itemNovo.legenda;
+        delete itemNovo.fotos;
+        delete itemNovo.intervaloFotoMs;
+        delete itemNovo.efeitoTransicao;
 
-        if (inputTitulo && inputTexto) {
+        if (itemOriginal.tipo === "multifotos") {
+            itemNovo.tipo = "multifotos";
+            itemNovo.fotos = Array.isArray(itemOriginal.fotos) ? [...itemOriginal.fotos] : [];
+            itemNovo.legenda = inputLegenda ? inputLegenda.value.trim() : (itemOriginal.legenda || '');
+            const seg = inputIntervaloFoto ? parseFloat(inputIntervaloFoto.value) : NaN;
+            itemNovo.intervaloFotoMs = (!isNaN(seg) && seg >= 1) ? Math.round(seg * 1000) : (itemOriginal.intervaloFotoMs || 4000);
+            itemNovo.efeitoTransicao = selectEfeitoTransicao ? selectEfeitoTransicao.value : (itemOriginal.efeitoTransicao || 'kenburns');
+        } else if (inputTitulo && inputTexto) {
             itemNovo.titulo = inputTitulo.value.trim();
             itemNovo.texto = inputTexto.value.trim();
             delete itemNovo.tipo;

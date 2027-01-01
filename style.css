@@ -5567,3 +5567,333 @@ body.tema-evento-ativo .natal-neve-layer {
         font-weight: 700;
     }
 }
+
+/* =========================================================================
+   🎞️ CARD MULTIFOTOS (SLIDESHOW INTERNO COM TRANSIÇÕES SUAVES)
+   ========================================================================= */
+.slide-multifotos-wrap {
+    background: #0b1120;
+}
+
+.multifotos-camada {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    overflow: hidden;
+    opacity: 0;
+    z-index: 1;
+    will-change: opacity, transform;
+    pointer-events: none;
+}
+
+.multifotos-camada.mf-saindo {
+    opacity: 1;
+    z-index: 2;
+    transition: none;
+}
+
+.multifotos-camada.mf-ativa {
+    opacity: 1;
+    z-index: 3;
+}
+
+@keyframes mfFadeIn {
+    from { opacity: 0; }
+    to { opacity: 1; }
+}
+
+@keyframes mfKenBurnsIn {
+    0% {
+        opacity: 0;
+        transform: scale(1.0);
+    }
+    18% {
+        opacity: 1;
+    }
+    100% {
+        opacity: 1;
+        transform: scale(1.07);
+    }
+}
+
+@keyframes mfKenBurnsOut {
+    0% {
+        opacity: 0;
+        transform: scale(1.07);
+    }
+    18% {
+        opacity: 1;
+    }
+    100% {
+        opacity: 1;
+        transform: scale(1.0);
+    }
+}
+
+@keyframes mfSlideIn {
+    0% {
+        opacity: 0.25;
+        transform: translate3d(10%, 0, 0) scale(1.015);
+    }
+    100% {
+        opacity: 1;
+        transform: translate3d(0, 0, 0) scale(1);
+    }
+}
+
+@keyframes mfZoomIn {
+    0% {
+        opacity: 0;
+        transform: scale(0.92);
+    }
+    100% {
+        opacity: 1;
+        transform: scale(1);
+    }
+}
+
+@keyframes mfProgresso {
+    from { transform: scaleX(0); }
+    to { transform: scaleX(1); }
+}
+
+.multifotos-camada.mf-ativa.mf-efeito-fade {
+    animation: mfFadeIn 0.85s cubic-bezier(0.25, 0.8, 0.25, 1) forwards;
+}
+
+.multifotos-camada.mf-ativa.mf-efeito-kenburns-in {
+    animation: mfKenBurnsIn var(--mf-duracao, 4000ms) ease-out forwards;
+}
+
+.multifotos-camada.mf-ativa.mf-efeito-kenburns-out {
+    animation: mfKenBurnsOut var(--mf-duracao, 4000ms) ease-out forwards;
+}
+
+.multifotos-camada.mf-ativa.mf-efeito-slide {
+    animation: mfSlideIn 0.8s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
+.multifotos-camada.mf-ativa.mf-efeito-zoom {
+    animation: mfZoomIn 0.85s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .multifotos-camada.mf-ativa.mf-efeito-kenburns-in,
+    .multifotos-camada.mf-ativa.mf-efeito-kenburns-out,
+    .multifotos-camada.mf-ativa.mf-efeito-slide,
+    .multifotos-camada.mf-ativa.mf-efeito-zoom {
+        animation: mfFadeIn 0.45s ease-out forwards;
+    }
+}
+
+.multifotos-contador {
+    position: absolute;
+    top: 10px;
+    right: 12px;
+    z-index: 6;
+    background: rgba(15, 23, 42, 0.62);
+    backdrop-filter: blur(6px);
+    -webkit-backdrop-filter: blur(6px);
+    color: #f8fafc;
+    font-size: 0.78rem;
+    font-weight: 700;
+    padding: 3px 9px;
+    border-radius: 999px;
+    border: 1px solid rgba(255, 255, 255, 0.22);
+    letter-spacing: 0.3px;
+    pointer-events: none;
+}
+
+.multifotos-barra-progresso {
+    position: absolute;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    height: 3px;
+    z-index: 6;
+    background: rgba(255, 255, 255, 0.18);
+    overflow: hidden;
+    pointer-events: none;
+}
+
+.multifotos-barra-fill {
+    width: 100%;
+    height: 100%;
+    background: linear-gradient(90deg, var(--petro-amarelo, #fdb913), #38bdf8);
+    transform-origin: left center;
+    transform: scaleX(0);
+    will-change: transform;
+}
+
+.multifotos-vazio {
+    color: #cbd5e1;
+    font-size: 1rem;
+    font-weight: 600;
+    text-align: center;
+    padding: 20px;
+}
+
+/* =========================================================================
+   📂 MODAL DE GALERIA: ABAS GITHUB / GOOGLE FOTOS + ADMIN MULTIFOTOS
+   ========================================================================= */
+.cobel-galeria-fontes-bar {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 10px 18px;
+    background: #eef2f7;
+    border-bottom: 1px solid #dbe4ef;
+    flex-wrap: wrap;
+}
+
+.cobel-galeria-fonte-btn {
+    border: 1px solid #cbd5e1;
+    background: #ffffff;
+    color: #334155;
+    padding: 7px 14px;
+    border-radius: 8px;
+    font-size: 0.85rem;
+    font-weight: 700;
+    cursor: pointer;
+    transition: background-color 0.15s ease, color 0.15s ease, border-color 0.15s ease;
+}
+
+.cobel-galeria-fonte-btn:hover {
+    background: #f1f5f9;
+}
+
+.cobel-galeria-fonte-btn.active {
+    background: #004b87;
+    color: #ffffff;
+    border-color: #004b87;
+}
+
+.cobel-galeria-multi-acoes {
+    margin-left: auto;
+    display: flex;
+    gap: 6px;
+}
+
+.cobel-mf-preview-grid {
+    position: relative;
+    width: 100%;
+    height: 100%;
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    grid-template-rows: repeat(2, 1fr);
+    gap: 2px;
+    background: #0f172a;
+}
+
+.cobel-mf-preview-grid img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+}
+
+.cobel-mf-preview-badge {
+    position: absolute;
+    bottom: 4px;
+    right: 4px;
+    background: rgba(0, 75, 135, 0.9);
+    color: #ffffff;
+    font-size: 0.7rem;
+    font-weight: 800;
+    padding: 2px 6px;
+    border-radius: 6px;
+}
+
+.cobel-mf-lista-thumbs {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin-top: 8px;
+    padding: 8px;
+    background: #f8fafc;
+    border: 1px solid #e2e8f0;
+    border-radius: 8px;
+    max-height: 190px;
+    overflow-y: auto;
+}
+
+.cobel-mf-thumb-item {
+    position: relative;
+    width: 78px;
+    border-radius: 7px;
+    overflow: hidden;
+    border: 1px solid #cbd5e1;
+    background: #0f172a;
+    display: flex;
+    flex-direction: column;
+}
+
+.cobel-mf-thumb-item img {
+    width: 100%;
+    height: 58px;
+    object-fit: cover;
+    display: block;
+}
+
+.cobel-mf-thumb-origem {
+    position: absolute;
+    top: 3px;
+    left: 3px;
+    font-size: 0.6rem;
+    font-weight: 800;
+    padding: 1px 4px;
+    border-radius: 4px;
+    color: #fff;
+    background: rgba(15, 23, 42, 0.78);
+}
+
+.cobel-mf-thumb-origem.google {
+    background: rgba(2, 132, 199, 0.9);
+}
+
+.cobel-mf-thumb-acoes {
+    display: flex;
+    background: #ffffff;
+    border-top: 1px solid #e2e8f0;
+}
+
+.cobel-mf-thumb-acoes button {
+    flex: 1;
+    border: none;
+    background: transparent;
+    color: #334155;
+    font-size: 0.7rem;
+    font-weight: 700;
+    padding: 3px 0;
+    cursor: pointer;
+}
+
+.cobel-mf-thumb-acoes button:hover:not(:disabled) {
+    background: #e2e8f0;
+}
+
+.cobel-mf-thumb-acoes button:disabled {
+    opacity: 0.35;
+    cursor: not-allowed;
+}
+
+.cobel-mf-thumb-acoes button.remover {
+    color: #dc2626;
+}
+
+.cobel-mf-thumb-acoes button.remover:hover {
+    background: #fee2e2;
+}
+
+.cobel-mf-vazio-aviso {
+    margin-top: 6px;
+    padding: 10px;
+    border-radius: 8px;
+    background: #fffbeb;
+    border: 1px dashed #f59e0b;
+    color: #92400e;
+    font-size: 0.8rem;
+}
