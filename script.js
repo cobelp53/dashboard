@@ -6714,9 +6714,6 @@ function pararFogosReveillon() {
 
 function iniciarFogosReveillon(container, nivel) {
     pararFogosReveillon();
-    if (window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
-        return;
-    }
     const canvas = document.createElement('canvas');
     canvas.className = 'tema-fogos-canvas';
     container.appendChild(canvas);
@@ -7020,8 +7017,8 @@ function aplicarTemaEventoDashboard(tema, intensidade) {
 }
 
 function verificarAgendamentoTemaDashboard() {
-    const adminAberto = document.getElementById('cobel-tela-admin')?.style.display === 'block';
-    if (adminAberto) return;
+    const displayAdmin = document.getElementById('cobel-tela-admin')?.style.display;
+    if (displayAdmin && displayAdmin !== 'none') return;
     const resolvido = resolverTemaAtivoDashboard();
     const chave = `${resolvido.tema}|${resolvido.intensidade}`;
     if (chave !== ultimoTemaAplicadoChave) {
