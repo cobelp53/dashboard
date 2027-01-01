@@ -2004,6 +2004,8 @@ function cobelSairAdmin() {
     inicializarTextosInterface();
     renderizarProgramacao();
     renderizarCarrossel();
+    const _trSair = resolverTemaAtivoDashboard();
+    aplicarTemaEventoDashboard(_trSair.tema, _trSair.intensidade);
 }
 
 /**
@@ -6942,49 +6944,50 @@ function aplicarTemaEventoDashboard(tema, intensidade) {
 
     if (cfg.carnavalEspecial) {
         // Confetes coloridos girando em 3D
-        const qtdConfetes = Math.round(intCfg.qtdParticulas * 0.72);
+        const qtdConfetes = Math.max(18, Math.round(intCfg.qtdParticulas * 0.85));
         for (let i = 0; i < qtdConfetes; i++) {
             const c = document.createElement('span');
             c.className = `carnaval-confete${i % 3 === 0 ? ' redondo' : ''}`;
             const cor = cfg.coresParticulas[i % cfg.coresParticulas.length];
-            const w = i % 3 === 0 ? (7 + (i % 4) * 2) : (8 + (i % 4) * 2);
-            const h = i % 3 === 0 ? w : (4 + (i % 3) * 2);
+            const w = i % 3 === 0 ? (9 + (i % 4) * 3) : (11 + (i % 4) * 3);
+            const h = i % 3 === 0 ? w : (6 + (i % 3) * 2);
             c.style.width = `${w}px`;
             c.style.height = `${h}px`;
             c.style.background = cor;
+            c.style.boxShadow = `0 0 6px ${cor}88`;
             c.style.left = `${((i * (96 / qtdConfetes) + (i % 5) * 1.6 + 1) % 98).toFixed(1)}%`;
-            c.style.animationDuration = `${6.5 + (i % 6) * 1.4}s`;
-            c.style.animationDelay = `${-(i * 0.75).toFixed(2)}s`;
-            c.style.opacity = `${Math.min(0.88, intCfg.opacidadeBase + 0.18).toFixed(2)}`;
+            c.style.animationDuration = `${6.0 + (i % 6) * 1.3}s`;
+            c.style.animationDelay = `${-(i * 0.65).toFixed(2)}s`;
+            c.style.opacity = `${Math.min(0.94, intCfg.opacidadeBase + 0.34).toFixed(2)}`;
             neve.appendChild(c);
         }
 
         // Serpentinas onduladas
-        const qtdSerp = Math.max(4, Math.round(intCfg.qtdParticulas * 0.2));
+        const qtdSerp = Math.max(6, Math.round(intCfg.qtdParticulas * 0.28));
         for (let i = 0; i < qtdSerp; i++) {
             const s = document.createElement('span');
             s.className = 'carnaval-serpentina';
             const cor = cfg.coresParticulas[(i + 2) % cfg.coresParticulas.length];
-            s.style.background = `linear-gradient(180deg, ${cor}, #ffffffaa, ${cor})`;
+            s.style.background = `linear-gradient(180deg, ${cor}, #ffffffcc, ${cor})`;
             s.style.left = `${((i * (92 / qtdSerp) + 4) % 96).toFixed(1)}%`;
-            s.style.animationDuration = `${8.5 + (i % 4) * 1.8}s`;
-            s.style.animationDelay = `${-(i * 1.4).toFixed(2)}s`;
-            s.style.opacity = `${Math.min(0.75, intCfg.opacidadeBase + 0.12).toFixed(2)}`;
+            s.style.animationDuration = `${8.0 + (i % 4) * 1.6}s`;
+            s.style.animationDelay = `${-(i * 1.2).toFixed(2)}s`;
+            s.style.opacity = `${Math.min(0.88, intCfg.opacidadeBase + 0.28).toFixed(2)}`;
             neve.appendChild(s);
         }
 
         // Máscaras de carnaval e notas musicais flutuando
         const simbolosCarnaval = ['🎭', '🎉', '🎭', '🎶', '✨'];
-        const qtdMascaras = nivel === 'baixa' ? 4 : (nivel === 'alta' ? 10 : 6);
+        const qtdMascaras = nivel === 'baixa' ? 5 : (nivel === 'alta' ? 12 : 8);
         for (let i = 0; i < qtdMascaras; i++) {
             const m = document.createElement('span');
             m.className = 'carnaval-mascara';
             m.textContent = simbolosCarnaval[i % simbolosCarnaval.length];
             m.style.left = `${((i * (90 / qtdMascaras) + 5) % 94).toFixed(1)}%`;
-            m.style.fontSize = `${18 + (i % 3) * 5 + Math.max(0, intCfg.tamanhoExtra)}px`;
-            m.style.animationDuration = `${11 + (i % 4) * 2.5}s`;
-            m.style.animationDelay = `${-(i * 1.9).toFixed(2)}s`;
-            m.style.opacity = `${Math.min(0.72, intCfg.opacidadeBase + 0.14).toFixed(2)}`;
+            m.style.fontSize = `${24 + (i % 3) * 6 + Math.max(0, intCfg.tamanhoExtra)}px`;
+            m.style.animationDuration = `${10 + (i % 4) * 2.2}s`;
+            m.style.animationDelay = `${-(i * 1.6).toFixed(2)}s`;
+            m.style.opacity = `${Math.min(0.88, intCfg.opacidadeBase + 0.30).toFixed(2)}`;
             neve.appendChild(m);
         }
 
@@ -7064,10 +7067,19 @@ function cobelAgendaTemasRender() {
                 </select>
                 <input type="datetime-local" class="agenda-inicio-input" value="${iniVal}" title="Data e hora de entrada">
                 <input type="datetime-local" class="agenda-fim-input" value="${fimVal}" title="Data e hora de saída">
+                <button type="button" class="cobel-btn-adicionar" style="padding:5px 9px; font-size:0.78rem; background:#0284c7;" onclick="cobelAgendaTemasPrever(this)" title="Pré-visualizar este tema ao vivo">👁️</button>
                 <button type="button" class="cobel-btn-excluir" onclick="cobelAgendaTemasRemover(${idx})" title="Remover agendamento">❌</button>
             </div>
         `;
     }).join('');
+}
+
+function cobelAgendaTemasPrever(btn) {
+    const row = btn.closest('.cobel-agenda-row');
+    if (!row) return;
+    const tema = row.querySelector('.agenda-tema-select')?.value || 'nenhum';
+    const intensidade = row.querySelector('.agenda-intensidade-select')?.value || 'media';
+    aplicarTemaEventoDashboard(tema, intensidade);
 }
 
 function cobelLerAgendaTemasHTML() {

@@ -5300,7 +5300,7 @@ body.tema-natal .topo {
     position: fixed;
     inset: 0;
     pointer-events: none;
-    z-index: 900;
+    z-index: 10051;
 }
 
 body.tema-natal .natal-luzes-frame,
@@ -5403,14 +5403,14 @@ body.tema-evento-ativo .natal-luzes-frame {
     }
 }
 
-/* Neve sutil caindo em segundo plano */
+/* Neve / Fogos / Carnaval em camada flutuante (visível inclusive na prévia do Admin) */
 .natal-neve-layer {
     display: none;
     position: fixed;
     inset: 0;
     pointer-events: none;
     overflow: hidden;
-    z-index: 899;
+    z-index: 10050;
 }
 
 body.tema-natal .natal-neve-layer,
@@ -6006,7 +6006,7 @@ body.tema-evento-ativo .natal-neve-layer {
     width: 100%;
     height: 100%;
     pointer-events: none;
-    z-index: 899;
+    z-index: 10050;
 }
 
 .carnaval-confete {
@@ -6053,13 +6053,13 @@ body.tema-evento-ativo .natal-neve-layer {
 
 .carnaval-mascara-canto {
     position: fixed;
-    font-size: 2.2rem;
-    opacity: 0.42;
+    font-size: 2.6rem;
+    opacity: 0.72;
     pointer-events: none;
     user-select: none;
     filter: drop-shadow(0 4px 10px rgba(0, 0, 0, 0.45));
-    animation: carnavalMascaraBalanço 4.5s ease-in-out infinite;
-    z-index: 901;
+    animation: carnavalMascaraBalanco 4.5s ease-in-out infinite;
+    z-index: 10052;
 }
 
 @keyframes carnavalConfeteCair {
@@ -6101,7 +6101,7 @@ body.tema-evento-ativo .natal-neve-layer {
     }
 }
 
-@keyframes carnavalMascaraBalanço {
+@keyframes carnavalMascaraBalanco {
     0%, 100% { transform: rotate(-8deg) scale(1); }
     50% { transform: rotate(8deg) scale(1.08); }
 }
@@ -6144,7 +6144,7 @@ body.tema-evento-ativo .natal-neve-layer {
 
 .cobel-agenda-row {
     display: grid;
-    grid-template-columns: 1.15fr 0.9fr 1.15fr 1.15fr auto;
+    grid-template-columns: 1.1fr 0.85fr 1.1fr 1.1fr auto auto;
     gap: 6px;
     align-items: center;
     background: #ffffff;
